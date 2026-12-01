@@ -285,7 +285,7 @@
     <!-- 管理員後台 -->
     <div id="view-admin" class="card" style="display:none">
       <div class="no-print" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px">
-        <div><div class="quiz-title" style="gap:10px" id="adm-title">管理員後台 <span class="score-badge">登入後才看得到</span></div><div id="adm-who" style="font-size:14px;color:#334155;margin-top:4px"></div><div style="font-size:12px;color:#94a3b8;margin-top:2px">版本：2026-11-20</div></div>
+        <div><div class="quiz-title" style="gap:10px" id="adm-title">管理員後台 <span class="score-badge">登入後才看得到</span></div><div id="adm-who" style="font-size:14px;color:#334155;margin-top:4px"></div><div style="font-size:12px;color:#94a3b8;margin-top:2px">版本：2026-12-01</div></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn" onclick="adminTrial()">試做測驗</button><button class="btn btn-secondary" onclick="adminLogout()">登出</button></div>
       </div>
       <div class="adm-tabs no-print">
@@ -352,6 +352,8 @@
           <select id="bank-filter" onchange="renderBankTable()" class="bk-sel"><option value="all">全部難度</option><option value="easy">簡單</option><option value="mid">中等</option><option value="hard">困難</option></select>
           <select id="bank-state" onchange="renderBankTable()" class="bk-sel"><option value="on">使用中</option><option value="off">已刪除</option><option value="all">全部</option></select>
           <input type="text" id="bank-q" placeholder="搜尋題號或題目文字" oninput="renderBankTable()" class="bk-sel" style="min-width:160px">
+          <button class="btn btn-secondary" onclick="exportBank('pdf')" title="依目前的篩選條件匯出，含圖形題範例與正確答案">匯出 PDF（含答案）</button>
+          <button class="btn btn-secondary" onclick="exportBank('csv')" title="依目前的篩選條件匯出，可用 Excel 開啟">匯出 Excel</button>
           <span id="bank-msg" style="font-size:13px;color:#16a34a;font-weight:600"></span>
         </div>
         <div id="bank-sum" style="font-weight:700;color:#1e3a8a;margin:4px 0 8px"></div>
@@ -3787,6 +3789,76 @@ function renderBankTable() {
   document.getElementById('bank-body').innerHTML = rows.join('') || '<tr><td colspan="6" style="text-align:center;color:#94a3b8;padding:20px">沒有符合條件的題目。</td></tr>';
   const BB = BANK.filter(b => inRole(b) && !b.off), c = { easy: 0, mid: 0, hard: 0 }; BB.forEach(b => c[b.diff]++);
   document.getElementById('bank-sum').textContent = '使用中 ' + BB.length + ' 題：簡單 ' + c.easy + '、中等 ' + c.mid + '、困難 ' + c.hard;
+}
+// ================= 匯出題庫（給主管審題：題目＋選項＋正確答案＋解析） =================
+function bankFiltered() {
+  const g = id => (document.getElementById(id) || {}).value || 'all';
+  const f = g('bank-filter'), rf = g('bank-role'), tf = g('bank-type'), sf = g('bank-state');
+  const kw = ((document.getElementById('bank-q') || {}).value || '').trim().toLowerCase();
+  let pool = null; if (rf !== 'all' && rf !== '3D' && PAPERS[rf]) { const key = regPaper(PAPERS[rf]), X = ROLES[key]; pool = b => X.types.indexOf(b.slot) >= 0 && (X.excl || []).indexOf(b.id) < 0; }
+  const inRole = b => rf === 'all' || (rf === '3D' ? is3D(b) : pool ? pool(b) : true);
+  const L = BANK.filter(b => (f === 'all' || b.diff === f) && inRole(b) && (tf === 'all' || String(b.slot) === tf) && (sf === 'all' || (sf === 'on' ? !b.off : b.off)) && (!kw || (b.id + ' ' + b.label).toLowerCase().indexOf(kw) >= 0));
+  const pname = rf === 'all' ? '全部題目' : rf === '3D' ? '3D 紙樣題' : (PAPERS[rf] ? PAPERS[rf].name : rf);
+  return { list: L, name: pname };
+}
+function txtItemOf(b) {   // 文字題目前實際使用的內容（o[0]＝正確答案）
+  if (b.custom && QB[b.id]) return qItem(QB[b.id], b.slot);
+  if (QB[b.id] && QB[b.id].o && b.src) return qItem(Object.assign({}, QB[b.id], { h: 1 }), b.slot);
+  return b.src || null;
+}
+const isGfx = b => !b.txt && !b.custom && !is3D(b) && b.slot !== 1;
+function exportBank(kind) {
+  const F = bankFiltered(), L = F.list;
+  if (L.some(b => b.txt) && !BANK_TXT && !bankReady()) return;
+  if (!L.length) { alert('目前沒有符合篩選條件的題目。'); return; }
+  const today = new Date(), ymd = today.getFullYear() + String(today.getMonth() + 1).padStart(2, '0') + String(today.getDate()).padStart(2, '0');
+  const KEYS = ['A', 'B', 'C', 'D', 'E', 'F'];
+  if (kind === 'csv') {
+    const cell = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+    const rows = [['題號', '題型', '難度', '狀態', '題目', '選項A', '選項B', '選項C', '選項D', '正確答案', '解析', '備註']];
+    L.forEach(b => {
+      const base = [b.id, TYPE_INFO[b.slot].title, DIFF_TXT[b.diff], b.off ? '已刪除' : '使用中'];
+      const it = (b.txt || b.custom) ? txtItemOf(b) : null;
+      if (it) { const o = it.o.map(plainOf); rows.push(base.concat([plainOf(it.q), o[0] || '', o[1] || '', o[2] || '', o[3] || '', 'A：' + (o[0] || ''), plainOf(it.e), '選項 A 為正確答案；實際測驗時選項順序會隨機排列']));
+      } else if (b.txt) rows.push(base.concat(['（題目內容尚未從雲端載入）', '', '', '', '', '', '', '']));
+      else rows.push(base.concat([b.label, '', '', '', '', '（圖形題）', '', is3D(b) || b.slot === 1 ? '3D 紙樣拼裝互動題，由系統自動判定' : '圖形每次隨機產生，請見 PDF 範例']));
+    });
+    const csv = '﻿' + rows.map(r => r.map(cell).join(',')).join('\r\n');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = '題庫_' + F.name + '_' + ymd + '.csv'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    return;
+  }
+  // PDF：開一個新視窗排好版，用瀏覽器的「列印 → 另存為 PDF」
+  const w = window.open('', '_blank'); if (!w) { alert('瀏覽器擋住了新視窗，請允許這個網站開啟彈出式視窗後再試一次。'); return; }
+  const seed0 = state.seed; state.seed = 'EXPORT-' + ymd;
+  const parts = [];
+  let n = 0;
+  L.forEach(b => {
+    n++;
+    const head = '<div class="ex-h"><b>' + n + '. ' + b.id + '</b>　' + esc(TYPE_INFO[b.slot].title) + '　<span class="dtag d-' + b.diff + '">' + DIFF_TXT[b.diff] + '</span>' + (b.off ? '　<span style="color:#b91c1c">（已刪除）</span>' : '') + '</div>';
+    let body = '';
+    try {
+      if (b.txt || b.custom) {
+        const it = txtItemOf(b);
+        if (!it) body = '<div class="rv-desc">（題目內容尚未從雲端載入）</div>';
+        else body = '<div class="txt-q">' + it.q + '</div><ol class="ex-o">' + it.o.map((o, i) => '<li' + (i === 0 ? ' class="ok"' : '') + '><b>(' + KEYS[i] + ')</b> ' + o + (i === 0 ? '　<b class="okm">✔ 正確答案</b>' : '') + '</li>').join('') + '</ol><div class="ex-e"><b>解析：</b>' + it.e + '</div>';
+      } else if (is3D(b) || b.slot === 1) {
+        body = '<div class="rv-desc">' + esc(b.label) + '<br>此題為 3D 紙樣拼裝互動題：應徵者把紙樣拖到鞋子上的缺口，系統依形狀與翻面自動判定對錯，每次的缺口與多餘紙樣都不同。</div>';
+      } else {
+        const q = withSeed('x' + b.id, () => b.gen());
+        body = '<div class="rv-desc">' + esc(b.label) + '<br>' + (q.desc || '') + '</div>' + qPreviewHtml(q) + '<div class="ex-e">' + (q.explain ? q.explain() : '') + '</div><div class="ex-note">※ 圖形題每次測驗都會重新隨機產生，這裡是其中一個範例；綠框為正確答案。</div>';
+      }
+    } catch (e) { body = '<div class="rv-desc">（這一題無法產生範例：' + esc(e.message) + '）</div>'; }
+    parts.push('<section class="ex-q">' + head + body + '</section>');
+  });
+  state.seed = seed0;
+  const css = Array.from(document.querySelectorAll('style')).map(s => s.outerHTML).join('');
+  const cnt = { easy: 0, mid: 0, hard: 0 }; L.forEach(b => cnt[b.diff]++);
+  w.document.write('<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><title>題庫審核_' + esc(F.name) + '_' + ymd + '</title>' + css +
+    '<style>body{background:#fff!important;padding:24px;max-width:960px;margin:0 auto;font-family:system-ui,"Microsoft JhengHei",sans-serif}.ex-q{border:1px solid #cbd5e1;border-radius:8px;padding:12px 14px;margin:0 0 14px;page-break-inside:avoid;break-inside:avoid}.ex-h{font-size:15px;margin-bottom:6px}.ex-o{list-style:none;padding:0;margin:8px 0}.ex-o li{padding:5px 8px;border-radius:6px;margin:2px 0}.ex-o li.ok{background:#dcfce7}.okm{color:#166534}.ex-e{font-size:13px;margin-top:8px;line-height:1.7;color:#334155}.ex-note{font-size:12px;color:#64748b;margin-top:4px}.ex-bar{position:sticky;top:0;background:#fff;padding:8px 0;border-bottom:2px solid #1d4ed8;margin-bottom:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}.choice-card{cursor:default!important}.quiz-split{gap:10px!important}@media print{.ex-bar button{display:none}body{padding:0}}</style></head><body>' +
+    '<div class="ex-bar"><div style="flex:1"><div style="font-size:20px;font-weight:800">題庫審核清單：' + esc(F.name) + '</div><div style="font-size:13px;color:#475569">匯出日期 ' + today.toLocaleDateString('zh-TW') + '　共 ' + L.length + ' 題（簡單 ' + cnt.easy + '、中等 ' + cnt.mid + '、困難 ' + cnt.hard + '）　文字題的正確答案以綠底 ✔ 標示，實際測驗時選項順序會隨機排列。</div></div><button class="btn" onclick="window.print()">列印／存成 PDF</button></div>' +
+    parts.join('') + '</body></html>');
+  w.document.close();
+  setTimeout(() => { try { w.focus(); w.print(); } catch (e) {} }, 800);
 }
 function qPut(o) {
   o.fmt = 'ssb-q'; o.ts2 = Date.now(); o.id = 'q-' + o.qid + '-' + o.ts2;
