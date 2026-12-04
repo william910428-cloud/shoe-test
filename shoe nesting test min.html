@@ -285,7 +285,7 @@
     <!-- 管理員後台 -->
     <div id="view-admin" class="card" style="display:none">
       <div class="no-print" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px">
-        <div><div class="quiz-title" style="gap:10px" id="adm-title">管理員後台 <span class="score-badge">登入後才看得到</span></div><div id="adm-who" style="font-size:14px;color:#334155;margin-top:4px"></div><div style="font-size:12px;color:#94a3b8;margin-top:2px">版本：2026-12-01</div></div>
+        <div><div class="quiz-title" style="gap:10px" id="adm-title">管理員後台 <span class="score-badge">登入後才看得到</span></div><div id="adm-who" style="font-size:14px;color:#334155;margin-top:4px"></div><div style="font-size:12px;color:#94a3b8;margin-top:2px">版本：2026-12-04</div></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn" onclick="adminTrial()">試做測驗</button><button class="btn btn-secondary" onclick="adminLogout()">登出</button></div>
       </div>
       <div class="adm-tabs no-print">
@@ -3301,7 +3301,7 @@ const ORIG_Q3_OPTS = ["<svg width=\"45\" height=\"45\" viewBox=\"0 0 50 50\"> <p
       };
     }
     bk(15, 4, 'mid', '鞋子爆炸圖：逐一判斷每個成品「正確」或「錯在哪裡」（選項大小不同）', () => genShoeExplodeA({ k: 0.4, nopt: 4, judge: true }));
-    for (let i = BANK.length - 1; i >= 0; i--) if (BANK[i].slot === 2) BANK.splice(i, 1);   // 停用「空間折疊」（改用爆炸圖）
+    for (let i = BANK.length - 1; i >= 0; i--) if (BANK[i].slot === 2 || BANK[i].slot === 4 || BANK[i].slot === 5) BANK.splice(i, 1);   // 停用「空間折疊」（改用爆炸圖）、「缺口填入」（2026-12 審題建議刪除）
     ['Q4-2', 'Q5-2', 'Q4-4', 'Q9-3', 'Q5-4', 'Q6-5'].forEach(id => { const i = BANK.findIndex(b => b.id === id); if (i >= 0) BANK.splice(i, 1); });
 
     // ================= 管理員後台與作答檔 =================
@@ -3312,7 +3312,7 @@ const ORIG_Q3_OPTS = ["<svg width=\"45\" height=\"45\" viewBox=\"0 0 50 50\"> <p
 // ================= 職務別題庫（文字選擇題） =================
 const RQM = [[21,"easy"],[21,"easy"],[21,"easy"],[21,"easy"],[21,"mid"],[21,"mid"],[21,"mid"],[21,"mid"],[21,"hard"],[21,"hard"],[21,"hard"],[22,"easy"],[22,"easy"],[22,"easy"],[22,"mid"],[22,"mid"],[22,"mid"],[22,"mid"],[22,"hard"],[22,"hard"],[22,"hard"],[23,"easy"],[23,"easy"],[23,"mid"],[23,"mid"],[23,"mid"],[23,"hard"],[23,"hard"],[24,"easy"],[24,"easy"],[24,"mid"],[24,"mid"],[24,"hard"],[24,"hard"],[25,"easy"],[25,"easy"],[25,"mid"],[25,"mid"],[25,"hard"],[25,"hard"],[26,"easy"],[26,"easy"],[26,"mid"],[26,"mid"],[26,"hard"],[26,"hard"],[27,"easy"],[27,"easy"],[23,"easy"],[23,"easy"],[23,"easy"],[23,"mid"],[23,"mid"],[30,"easy"],[30,"easy"],[30,"easy"],[30,"mid"],[30,"mid"],[30,"hard"],[30,"hard"],[23,"easy"],[23,"easy"],[23,"mid"],[23,"mid"],[23,"mid"],[23,"hard"],[23,"hard"],[31,"easy"],[31,"easy"],[31,"easy"],[31,"easy"],[31,"mid"],[31,"mid"],[31,"mid"],[31,"mid"],[31,"hard"],[31,"hard"],[31,"hard"],[31,"hard"],[31,"hard"],[25,"easy"],[25,"easy"],[25,"mid"],[25,"mid"],[25,"hard"],[25,"hard"],[25,"hard"],[26,"easy"],[26,"easy"],[26,"easy"],[26,"mid"],[26,"mid"],[26,"mid"],[26,"mid"],[26,"hard"],[26,"hard"],[26,"hard"],[27,"mid"],[27,"mid"],[27,"mid"],[27,"mid"],[27,"hard"],[27,"hard"],[27,"hard"],[27,"hard"],[27,"hard"],[30,"easy"],[30,"easy"],[30,"easy"],[30,"mid"],[30,"mid"],[30,"mid"],[30,"hard"],[30,"hard"],[30,"hard"],[32,"easy"],[32,"easy"],[32,"easy"],[32,"mid"],[32,"mid"],[32,"mid"],[32,"mid"],[32,"hard"],[32,"hard"],[32,"hard"],[33,"easy"],[33,"easy"],[33,"easy"],[33,"easy"],[33,"mid"],[33,"mid"],[33,"mid"],[33,"mid"],[33,"hard"],[33,"hard"],[33,"hard"],[34,"easy"],[34,"easy"],[34,"easy"],[34,"mid"],[34,"mid"],[34,"mid"],[34,"hard"],[34,"hard"],[34,"hard"],[34,"hard"]];   // 文字題只留題型與難度；題目內容存在雲端，登入或輸入邀請碼後才取得
 const ROLES = {
-  T: { name: '技術幹部', test: '空間圖形能力測驗', sub: '鞋樣開版・拼版與圖形概念', slots: [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 15], def: { n3: 2, d3: 0, easy: 5, mid: 5, hard: 4 } },
+  T: { name: '技術幹部', test: '空間圖形能力測驗', sub: '鞋樣開版・拼版與圖形概念', slots: [3, 6, 7, 8, 9, 10, 11, 12, 15], def: { n3: 2, d3: 0, easy: 5, mid: 5, hard: 4 } },
   D: { name: '開發部門', test: '開發人員能力測驗', sub: '規格書判讀・鞋類專業・英文用語・用料計算・開發情境判斷・空間圖形・邏輯推理', slots: [21, 22, 32, 33, 34, 2, 3, 4, 5, 6, 7, 9], coreShare: 0.7, light: { 25: 0.5, 31: 0.5 }, def: { n3: 1, d3: 0, easy: 4, mid: 4, hard: 3 } },
   S: { name: '幕僚單位', test: '幕僚人員能力測驗', sub: '細心度・數字計算・數列與邏輯推理・資料判讀・情境判斷・工廠安全', slots: [23, 24, 25, 26, 27, 30, 31, 3, 10], prefer: { 26: 2 }, def: { n3: 0, d3: 0, easy: 5, mid: 5, hard: 5 } }
 };
@@ -3525,7 +3525,8 @@ function admFiltered() {
 // 試卷：管理員先設定好「試卷類別」（題型範圍、題數、難易度、作答時間），產生邀請碼時再指定要測哪一份試卷。
 // 題目：內建文字題可以修改／刪除；圖形題由程式自動產生，只能刪除（停用）或恢復；也可以自行新增選擇題。
 let PAPERS = {}, QB = {}, CT = {};
-const GFX_SLOTS = [15, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+const GFX_SLOTS = [15, 3, 6, 7, 8, 9, 10, 11, 12];
+Object.keys(ROLES).forEach(k => { const R = ROLES[k]; ['slots', 'types'].forEach(f => { if (R[f]) R[f] = R[f].filter(x => x !== 4 && x !== 5); }); });   // 缺口填入已停用
 const TXT_SLOTS = [21, 22, 32, 33, 34, 23, 24, 25, 31, 26, 27, 30];
 const D3_TXT = ['隨機', '簡單', '中等', '困難'];
 function sugMin(c) { const nc = Object.keys(c.cnt || {}).reduce((a, k) => a + (c.cnt[k] | 0), 0); if (nc) { const t = paperTotal(c); return Math.max(5, Math.ceil(((c.n3 || 0) * 10 + (t - (c.n3 || 0)) * 2.5) / 5) * 5); } return Math.max(5, Math.ceil(((c.n3 || 0) * 10 + (c.easy || 0) * 1.5 + (c.mid || 0) * 2.5 + (c.hard || 0) * 3.5) / 5) * 5); }
@@ -3590,7 +3591,7 @@ function paperBase(p) {
 }
 function regPaper(p, key) {
   key = key || ('P:' + p.pid);
-  const ty = [...new Set((p.types || []).map(typeSlot).map(s => s === 2 ? 15 : s))], light = {}, prefer = {}, cnt = {};
+  const ty = [...new Set((p.types || []).map(typeSlot).map(s => s === 2 ? 15 : s))].filter(s => s !== 4 && s !== 5), light = {}, prefer = {}, cnt = {};
   Object.keys(p.cnt || {}).forEach(k => { let s = typeSlot(k); if (s === 2) s = 15; if ((p.cnt[k] | 0) > 0 && ty.indexOf(s) >= 0) cnt[s] = p.cnt[k] | 0; });   // 「空間折疊」已停用，舊試卷自動改成「爆炸圖」
   Object.keys(p.w || {}).forEach(k => { let s = typeSlot(k); if (s === 2) s = 15; if (p.w[k] === 'less') light[s] = 0.5; if (p.w[k] === 'more') prefer[s] = 2; });
   ROLES[key] = { name: p.name, test: p.title || (p.name + '能力測驗'), sub: ty.map(s => TYPE_INFO[s] ? TYPE_INFO[s].title : '').filter(Boolean).join('・') || '自訂試卷', types: ty, slots: ty, light: light, prefer: prefer, cnt: cnt, coreShare: p.coreShare || 0, excl: p.excl || [], def: { n3: p.n3, d3: p.d3, easy: p.easy, mid: p.mid, hard: p.hard }, isPaper: true };
