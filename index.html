@@ -3374,10 +3374,28 @@ let BANK_TXT = false;
     const b = BANK[BANK.length - 1]; b.txt = true; b.local = true; b.src = it; b._o = { gen: g, diff: r[0], label: lab };
   });
 })();
+// 2026-12 審題修正（套用在雲端題目上；後台若另外修改過該題，以後台的修改為準）
+const TEXT_FIX = {
+  'Q26-2': { q: '客戶名稱是「<b>PT. Sinar Jaya Abadi</b>」。下列哪一個寫法和客戶名稱<b>完全相同</b>？', o: ['PT. Sinar Jaya Abadi', 'PT. Sinar Jaya Abdi', 'PT. Sinar Jaja Abadi', 'PT Sinar Jaya Abadi'], e: '(B)「Abdi」少了一個 a；(C)「Jaja」把 y 寫成 j；(D) PT 後面少了一個「.」。只有 (A) 完全相同。' },
+  'Q24-6': { o: [null, null, null, '約 63%'], eAdd: '（63% 是 A 產品的占比，看錯產品就會選到。）' },
+  'Q23-12': { o: [null, '約 0.3%', null, null], eAdd: '（0.3% 是小數點位置算錯的結果。）' },
+  'Q30-6': { rep: ['發霉', '發黴'] },
+  'Q26-11': { rep: ['當千分位）', '當千分位；本題的逗號與句點都只當千分位，不是小數點）'], qAdd: '（本題的逗號與句點都只當千分位，不是小數點）' }
+};
+function textFix(id, it) {
+  const f = TEXT_FIX[id]; if (!f) return it;
+  it = Object.assign({}, it, { o: (it.o || []).slice() });
+  if (f.q) it.q = f.q;
+  if (f.o) f.o.forEach((x, i) => { if (x != null) it.o[i] = x; });
+  if (f.e) it.e = f.e;
+  if (f.eAdd && String(it.e || '').indexOf(f.eAdd) < 0) it.e = (it.e || '') + f.eAdd;
+  if (f.rep) { const hit = String(it.q).indexOf(f.rep[0]) >= 0; it.q = String(it.q).split(f.rep[0]).join(f.rep[1]); it.e = String(it.e || '').split(f.rep[0]).join(f.rep[1]); it.o = it.o.map(x => String(x).split(f.rep[0]).join(f.rep[1])); if (!hit && f.qAdd) it.q += f.qAdd; }
+  return it;
+}
 function hydrateText(map) {   // 把雲端傳來的題目內容裝回題庫
   Object.keys(map || {}).forEach(id => {
     const b = BANK.find(x => x.id === id); if (!b || !b.txt || b.local) return;
-    const it = Object.assign({}, map[id], { s: b.slot }), plain = it.q.replace(/<table[\s\S]*?<\/table>|<div class="tq-cap">[\s\S]*?<\/div>/g, '').replace(/<[^>]+>/g, '');
+    const it = Object.assign({}, textFix(id, map[id]), { s: b.slot }), plain = it.q.replace(/<table[\s\S]*?<\/table>|<div class="tq-cap">[\s\S]*?<\/div>/g, '').replace(/<[^>]+>/g, '');
     const g = mcq(it), lab = TYPE_INFO[b.slot].title + '：' + plain.slice(0, 34) + (plain.length > 34 ? '…' : '');
     b.src = it; b.gen = g; b.label = lab; b._o = { gen: g, diff: b._o ? b._o.diff : b.diff, label: lab };
   });
