@@ -4914,6 +4914,10 @@ const KANJIS=[];
 rows(KANJI).forEach((r,i)=>{const o={key:'K'+(i+1),cat:'漢字・'+r[7],kind:'kanji',jlpt:r[7],jp:r[0],on:r[1],kun:r[2],zh:r[3],
   word:r[4],wyomi:r[5],wzh:r[6],kword:r[8]==='－'?'':r[8],kyomi:r[9]==='－'?'':r[9],kzh:r[10]==='－'?'':r[10],exP:r[11]||'',exC:r[12]||''};
   ITEMS.push(o);KANJIS.push(o)});
+/* 單字發音用讀音唸，避免語音引擎把漢字唸錯（例：掃く） */
+const YOMI={};
+VOCAB.forEach(x=>{if(x.jp&&x.yomi&&x.jp!==x.yomi)YOMI[x.jp]=x.yomi});
+KANJIS.forEach(x=>{if(x.word&&x.wyomi)YOMI[x.word]=x.wyomi;if(x.kword&&x.kyomi)YOMI[x.kword]=x.kyomi});
 /* ---- 動作關係 ---- */
 const ROLE={},ROLEG=[];
 rows(ROLERAW).forEach(r=>{
@@ -5161,7 +5165,7 @@ function say(text,rate){
     u.lang='ja-JP';u.rate=rate||0.95;if(JA_VOICE)u.voice=JA_VOICE;speechSynthesis.speak(u)}catch(e){}
 }
 function stopSay(){try{speechSynthesis.cancel()}catch(e){}}
-function sayText(t,r){say(kana(t),r)}
+function sayText(t,r){const k=kana(t);say(YOMI[k]||k,r)}
 /* ---- 印尼語語音 ---- */
 let ID_VOICE=null;
 function pickIdVoice(){try{const v=speechSynthesis.getVoices()||[];
