@@ -287,7 +287,7 @@
     <!-- 管理員後台 -->
     <div id="view-admin" class="card" style="display:none">
       <div class="no-print" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px">
-        <div><div class="quiz-title" style="gap:10px" id="adm-title">管理員後台 <span class="score-badge">登入後才看得到</span></div><div id="adm-who" style="font-size:14px;color:#334155;margin-top:4px"></div><div style="font-size:12px;color:#94a3b8;margin-top:2px">版本：2026-12-14n</div></div>
+        <div><div class="quiz-title" style="gap:10px" id="adm-title">管理員後台 <span class="score-badge">登入後才看得到</span></div><div id="adm-who" style="font-size:14px;color:#334155;margin-top:4px"></div><div style="font-size:12px;color:#94a3b8;margin-top:2px">版本：2026-12-14o</div></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn" onclick="adminTrial()">試做測驗</button><button class="btn btn-secondary" onclick="adminLogout()">登出</button></div>
       </div>
       <div class="adm-tabs no-print">
@@ -4223,6 +4223,7 @@ function peCnt(sel) {   // 選了題數就自動勾選這個題型
 }
 function peUpdate() {
   const o = peRead(); if (!window._peMinTouched) document.getElementById('pe-min').value = o.min;
+  ['pe-e', 'pe-m', 'pe-h'].forEach(id => { const el = document.getElementById(id); if (el) el.parentNode.style.display = o.types.length ? '' : 'none'; });   // 沒勾其他題型（只考拼版測驗）時不顯示簡單／中等／困難題數
   const key = regPaper(o, 'P:_edit'), pc = poolCount(key);
   ['e', 'm', 'h'].forEach((k, i) => { const d = ['easy', 'mid', 'hard'][i], el = document.getElementById('pe-av-' + k); el.textContent = '題庫有 ' + pc[d] + ' 題'; el.style.color = o[d] > pc[d] ? '#dc2626' : '#64748b'; });
   const tot = paperTotal(o);
