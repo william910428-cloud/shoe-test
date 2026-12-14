@@ -286,7 +286,7 @@
     <!-- 管理員後台 -->
     <div id="view-admin" class="card" style="display:none">
       <div class="no-print" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px">
-        <div><div class="quiz-title" style="gap:10px" id="adm-title">管理員後台 <span class="score-badge">登入後才看得到</span></div><div id="adm-who" style="font-size:14px;color:#334155;margin-top:4px"></div><div style="font-size:12px;color:#94a3b8;margin-top:2px">版本：2026-12-14h</div></div>
+        <div><div class="quiz-title" style="gap:10px" id="adm-title">管理員後台 <span class="score-badge">登入後才看得到</span></div><div id="adm-who" style="font-size:14px;color:#334155;margin-top:4px"></div><div style="font-size:12px;color:#94a3b8;margin-top:2px">版本：2026-12-14i</div></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn" onclick="adminTrial()">試做測驗</button><button class="btn btn-secondary" onclick="adminLogout()">登出</button></div>
       </div>
       <div class="adm-tabs no-print">
@@ -2328,11 +2328,37 @@
       if (!im) { im = new Image(); im.onload = () => { Object.keys(LYG).forEach(n => { const g = LYG[n]; lyDraw(+n); const pc = document.getElementById('ly-prod-' + n); if (pc) lyDrawProduct(pc.getContext('2d'), g.q, pc.width, pc.height); }); }; im.src = src; LYIMGS[src] = im; }
       return im;
     }
+    // 標準答案：管理員可在題目管理裡親手擺好後儲存；邀請碼會帶著這份標準答案給應徵者端計分
+    function lyKey() {
+      try { const p = state.runOpts && state.runOpts.paper; if (p && p.lyKey) return p.lyKey; } catch (e) {}
+      try { const k = JSON.parse(localStorage.getItem('ssb_lykey') || 'null'); if (k) return k; } catch (e) {}
+      return {};
+    }
+    function lyKeyEdit() {
+      const q = genLayerReal(); q.n = 900; q.items.forEach(it => { it.x0 = it.c[0]; it.y0 = it.c[1]; it.rot0 = it.trot || 0; });
+      let ov = document.getElementById('ly-key-ov'); if (ov) ov.remove();
+      ov = document.createElement('div'); ov.id = 'ly-key-ov'; ov.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:9999;overflow:auto;padding:16px';
+      const bt = (t, d) => '<button class="btn btn-secondary" style="padding:4px 10px;font-size:13px" onclick="lyTurn(900,' + d + ')">' + t + '</button>';
+      ov.innerHTML = '<div class="card" style="max-width:1100px;margin:0 auto"><div class="quiz-title"><span>設定「分層拼版（實際紙版）」標準答案</span></div><div class="quiz-desc">把每片紙版拖到正確位置（點一下選取，拖曳 ⟳ 可旋轉）。按「儲存」後，之後產生的邀請碼都會用這份標準答案計分；已發出的邀請碼不受影響。</div>' +
+        '<div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0">' + bt('↺ 15°', -15) + bt('↺ 1°', -1) + bt('↻ 1°', 1) + bt('↻ 15°', 15) + '<span style="flex:1"></span><button class="btn btn-secondary" onclick="lyKeyReset()">還原成系統預設</button><button class="btn" onclick="lyKeySave()">儲存標準答案</button><button class="btn btn-secondary" onclick="document.getElementById(\'ly-key-ov\').remove();delete LYG[900]">關閉</button></div>' +
+        '<canvas id="ly-cv-900" width="' + LY.W + '" height="' + q.H + '" style="width:100%;height:auto;border:1.5px solid #cbd5e1;border-radius:8px;background:#f8fafc;touch-action:none"></canvas></div>';
+      document.body.appendChild(ov);
+      initLayer(q); LYG[900].st.z = {}; q.items.slice().sort((a, b) => a.layer - b.layer).forEach((it, i) => { LYG[900].st.z[it.id] = i + 1; }); lyDraw(900);
+    }
+    function lyKeySave() {
+      const g = LYG[900]; if (!g) return; const k = {};
+      g.q.items.forEach(it => { if (it.fixed) return; const p = g.st.P[it.id]; k[it.id] = [Math.round(p.x * 100) / 100, Math.round(p.y * 100) / 100, Math.round(p.rot * 10) / 10]; });
+      try { localStorage.setItem('ssb_lykey', JSON.stringify(k)); } catch (e) {}
+      document.getElementById('ly-key-ov').remove(); delete LYG[900]; alert('已儲存標準答案。請重新產生邀請碼，新的邀請碼才會用這份標準答案。');
+    }
+    function lyKeyReset() { try { localStorage.removeItem('ssb_lykey'); } catch (e) {} const ov = document.getElementById('ly-key-ov'); if (ov) ov.remove(); delete LYG[900]; lyKeyEdit(); }
     function genLayerReal() {
       const R = LYREAL;
       const DEF = [['base', '鞋身', 1], ['strA', '鞋面飾條（上片）', 2], ['strB', '鞋面飾條（下片）', 2], ['yA', 'Y 形飾片（下片）', 3], ['yB', 'Y 形飾片（上片）', 3], ['eye', '眼片', 4], ['toe', '鞋頭片', 3], ['trap', '後套', 4], ['wing', '後跟片（月形）', 5]];
       const keys = shuffled(['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I']);
-      const items = DEF.map((d, i) => { const r = R[d[0]]; return { id: d[0], key: keys[i], name: d[1], layer: d[2], c: r.c.slice(), loc: r.loc, img: r.img, io: r.io, fixed: !!r.fixed, under: [], notch: [], color: '#fff', tol: d[0] === 'toe' ? [8, 26, 6, 25] : d[0] === 'trap' ? [6, 20, 4, 20] : [4, 16, 4, 20] }; });
+      const TINT = { base: '#f8fafc', strA: '#dbeafe', strB: '#dbeafe', yA: '#fef08a', yB: '#fef08a', eye: '#bbf7d0', toe: '#fbcfe8', trap: '#ddd6fe', wing: '#fed7aa' };
+      const K = lyKey();
+      const items = DEF.map((d, i) => { const r = R[d[0]], k = K[d[0]]; return { id: d[0], key: keys[i], name: d[1], layer: d[2], c: k ? [k[0], k[1]] : r.c.slice(), trot: k ? k[2] : 0, loc: r.loc, img: r.img, io: r.io, fixed: !!r.fixed, under: [], notch: [], color: '#fff', tint: TINT[d[0]], tol: d[0] === 'toe' ? [8, 26, 6, 25] : d[0] === 'trap' ? [6, 20, 4, 20] : [4, 16, 4, 20] }; });
       for (let t = 0; t < 40; t++) {   // 紙版區的紙版先轉一個隨機角度；排不下就換一組
         items.forEach(it => { it.rot0 = it.fixed ? 0 : Math.round(Math.random() * 23 + 1) * 15; });
         LY.packFail = 0; lyPack(items, [{ x0: 12, x1: 990, y0: 496, y1: 1048 }]);
@@ -2371,6 +2397,7 @@
       if (opt.shadow) { c.save(); c.translate(3, 4); lyPath(c, it.loc, S); c.fillStyle = 'rgba(15,23,42,0.18)'; c.fill(); c.restore(); }
       if (it.img) {   // 實際紙版：直接畫紙版圖（結構線、中心線、記號都在圖上）
         const im = lyImgObj(it.img); if (im.complete && im.naturalWidth) c.drawImage(im, it.io[0] * S, it.io[1] * S, it.io[2] * S, it.io[3] * S);
+        if (it.tint) { c.save(); lyPath(c, it.loc, S); c.clip(); c.globalCompositeOperation = 'multiply'; c.fillStyle = it.tint; c.fillRect(-2000, -2000, 4000, 4000); c.restore(); }
         if (opt.sel) { lyPath(c, it.loc, S); c.lineWidth = 3; c.strokeStyle = '#2563eb'; c.stroke(); }
         c.restore();
         if (opt.badge) { const bb = lyBox(lyRotP(it.loc, st.rot)), X = LY.OX + (st.x + bb[0]) * S + 2, Y = LY.OY + (st.y + bb[1]) * S + 2; c.fillStyle = 'rgba(30,64,175,0.92)'; c.beginPath(); c.roundRect(X - 2, Y - 2, opt.badge.length > 1 ? 58 : 22, 20, 5); c.fill(); c.fillStyle = '#fff'; c.font = 'bold 13px sans-serif'; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillText(opt.badge, X + 3, Y + 8); }
@@ -2460,6 +2487,7 @@
       </div>`;
     }
     function lySave(n) {
+      if (n >= 900) return;
       const g = LYG[n], P = {};
       g.q.items.forEach(it => { if (it.fixed) return; const p = g.st.P[it.id]; if (p.x !== it.x0 || p.y !== it.y0 || p.rot !== it.rot0) P[it.id] = [Math.round(p.x * 10) / 10, Math.round(p.y * 10) / 10, Math.round(p.rot * 10) / 10, g.st.z[it.id] || 0]; });
       if (!Object.keys(P).length && !g.st.rp && !g.st.reset) delete state.answers['Q' + n];
@@ -2476,13 +2504,13 @@
     // 單片準確度：位置誤差 d（單位）與角度誤差 a（度），在容許範圍內給滿分，超出線性遞減
     function lyAcc(it, p) {
       if (!p) return 0;
-      const tol = it.tol || [4, 16, 4, 20], d = Math.hypot(p.x - it.c[0], p.y - it.c[1]), a = Math.abs(((p.rot % 360) + 540) % 360 - 180);
+      const tol = it.tol || [4, 16, 4, 20], d = Math.hypot(p.x - it.c[0], p.y - it.c[1]), a = Math.abs((((p.rot - (it.trot || 0)) % 360) + 540) % 360 - 180);
       const f = (v, a0, a1) => v <= a0 ? 1 : v >= a1 ? 0 : 1 - (v - a0) / (a1 - a0);
       return f(d, tol[0], tol[1]) * f(a, tol[2], tol[3]);
     }
     function lyPairs(q) {   // 會互相重疊、層數不同的兩片 → 應該誰在上面
       if (q._pairs) return q._pairs;
-      const W = it => it.loc.map(v => [v[0] + it.c[0], v[1] + it.c[1]]), ps = q.items.filter(x => !x.fixed), out = [];
+      const W = it => lyRotP(it.loc, it.trot || 0).map(v => [v[0] + it.c[0], v[1] + it.c[1]]), ps = q.items.filter(x => !x.fixed), out = [];
       ps.forEach((a, i) => ps.slice(i + 1).forEach(b => {
         if (a.layer === b.layer) return;
         const A = W(a), B = W(b), bb = lyBox(A); let k = 0;
@@ -2578,21 +2606,21 @@
       if (opt.crop) { const o = document.createElement('canvas'); o.width = Math.min(LY.W, (q.BW || 652) + 2); o.height = 474; o.getContext('2d').drawImage(cv, 0, 0); return toJpg(o, w || 0.62, 0.8); }
       return toJpg(cv, w || 0.62, 0.8);
     }
-    function lyAnswerSt(q) { const st = lyState(q); q.items.forEach(it => { st.L[it.id] = it.layer; st.P[it.id] = { x: it.c[0], y: it.c[1], rot: 0 }; }); return st; }
+    function lyAnswerSt(q) { const st = lyState(q); q.items.forEach(it => { st.L[it.id] = it.layer; st.P[it.id] = { x: it.c[0], y: it.c[1], rot: it.trot || 0 }; }); return st; }
     function lyProdImg(q) { const cv = document.createElement('canvas'); cv.width = 620; cv.height = 300; lyDrawProduct(cv.getContext('2d'), q, 620, 300); return toJpg(cv, 0.8, 0.85); }
     function lyTable(q, E) {
       return '<table class="ly-tb"><tr><th>紙版</th><th>部位</th><th>層</th>' + (E ? '<th>位置準確度</th>' : '') + '</tr>' + q.items.slice().sort((a, b) => a.layer - b.layer || (a.key < b.key ? -1 : 1)).map(it => { const v = E && !it.fixed && !it.free ? Math.round(E.acc[it.id] * 100) : null; return '<tr><td>(' + it.key + ')</td><td>' + it.name + '</td><td>第 ' + it.layer + ' 層</td>' + (E ? '<td style="font-weight:700;color:' + (v == null ? '#64748b' : v >= 60 ? '#166534' : '#b91c1c') + '">' + (v == null ? (it.free ? (E.acc[it.id] ? '已放（不計位置）' : '未放') : '底版') : v + '%') + '</td>' : '') + '</tr>'; }).join('') + '</table>';
     }
     function lyRule() { return `計分方式：位置準確 ${LY_W.pos}%、疊放順序 ${LY_W.order}%、重拼次數 ${LY_W.retry}%、作答時間 ${LY_W.time}%。位置誤差在容許範圍內給滿分、超出逐漸扣分；重拼 ${LY_RETRY.free} 次內不扣、${LY_RETRY.zero} 次以上 0 分；${LY_TIME.full / 60} 分鐘內滿分、${LY_TIME.zero / 60} 分鐘以上 0 分。順序、重拼、時間三項會乘上位置準確度。`; }
     function lyPreviewHtml(q) {
-      const ans = lyImg(q, lyAnswerSt(q), { cap: '正確疊法（標籤＝紙版代號・層數）', badge: it => it.key + '・' + it.layer + '層', crop: true }, 0.55);
+      const ans = lyImg(q, lyAnswerSt(q), { cap: ' ', badge: it => it.key + '・' + it.layer + '層', crop: true }, 0.55);
       const tray = lyImg(q, lyState(q), { cap: '題目畫面（紙版打亂）' }, 0.55);
       return '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-start"><div><div class="ly-cap">成品圖</div><img class="rv-img" style="max-width:420px" src="' + lyProdImg(q) + '"></div><div>' + lyTable(q) + '</div></div>' +
-        '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px"><img class="rv-img" style="max-width:48%" src="' + tray + '"><img class="rv-img" style="max-width:48%" src="' + ans + '"></div><div class="rp-note">' + lyRule() + '</div>';
+        '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px"><div style="flex:1 1 45%"><div class="ly-cap">題目畫面</div><img class="rv-img" style="width:100%" src="' + tray + '"></div><div style="flex:1 1 45%"><div class="ly-cap" style="color:#166534">✅ 正確答案</div><img class="rv-img" style="width:100%" src="' + ans + '"></div></div>' + (q.real ? '<div style="margin-top:8px"><button class="btn" onclick="lyKeyEdit()">調整標準答案</button> <span style="font-size:12px;color:#64748b">' + (localStorage.getItem('ssb_lykey') ? '目前使用：管理員自訂的標準答案' : '目前使用：系統預設的標準答案') + '</span></div>' : '') + '<div class="rp-note">' + lyRule() + '</div>';
     }
     function lyReview(n) {
       const g = LYG[n], q = g.q, E = lyEval(n, state.answers['Q' + n]);
-      const mine = lyImg(q, Object.assign({}, g.st, { sel: -1, drag: null }), { cap: '應徵者交卷時的拼法', crop: true }, 0.55), ans = lyImg(q, lyAnswerSt(q), { cap: '正確疊法（標籤＝紙版代號・層數）', badge: it => it.key + '・' + it.layer + '層', crop: true }, 0.55);
+      const mine = lyImg(q, Object.assign({}, g.st, { sel: -1, drag: null }), { cap: ' ', crop: true }, 0.55), ans = lyImg(q, lyAnswerSt(q), { cap: ' ', badge: it => it.key + '・' + it.layer + '層', crop: true }, 0.55);
       const mx = QINFO[n - 1] ? QINFO[n - 1].max : 20, pf = E.posF;
       const row = (k, v, f, w, rule, mul) => { const pts = mx * w / 100 * f * (mul ? pf : 1); return '<tr><td><b>' + k + '</b></td><td>' + v + '</td><td style="color:#475569;font-size:12px">' + rule + '</td><td>' + Math.round(f * 100) + '%</td><td>' + w + '%</td><td><b>' + (Math.round(pts * 10) / 10) + '</b> / ' + (Math.round(mx * w / 10) / 10) + '</td></tr>'; };
       const tb = '<table class="ly-tb"><tr><th>項目</th><th>表現</th><th>計分方式</th><th>得分率</th><th>權重</th><th>得分</th></tr>' +
@@ -2603,7 +2631,7 @@
         '<tr style="background:#f1f5f9"><td colspan="5" style="text-align:right"><b>合計</b></td><td><b>' + Math.round(mx * E.tot) + '</b> / ' + mx + '</td></tr></table>' +
         '<div style="font-size:12px;color:#64748b;margin-top:4px">※ 疊放順序、重拼次數、作答時間的得分會再乘上位置準確度（' + Math.round(pf * 100) + '%），沒拼好不會因為快或沒重拼而拿分。</div>';
       return tb + '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-start;margin-top:10px"><div><div class="ly-cap">成品圖</div><img class="rv-img" style="max-width:380px" src="' + lyProdImg(q) + '"></div><div><div class="ly-cap">各片位置準確度</div>' + lyTable(q, E) + '</div></div>' +
-        '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px"><img class="rv-img" style="max-width:48%" src="' + mine + '"><img class="rv-img" style="max-width:48%" src="' + ans + '"></div>';
+        '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px"><div style="flex:1 1 45%"><div class="ly-cap" style="font-size:15px;color:#1d4ed8">📝 應徵者作答</div><img class="rv-img" style="width:100%" src="' + mine + '"></div><div style="flex:1 1 45%"><div class="ly-cap" style="font-size:15px;color:#166534">✅ 正確答案</div><img class="rv-img" style="width:100%" src="' + ans + '"></div></div>';
     }
 
 const ORIG_Q2_PREVIEW = "<svg width=\"260\" height=\"260\" viewBox=\"0 0 260 260\">\n            <rect x=\"95\" y=\"10\" width=\"55\" height=\"55\" fill=\"#f97316\" stroke=\"#334155\" stroke-width=\"1.5\"/>\n            <text x=\"122\" y=\"42\" font-size=\"11\" fill=\"#fff\" font-weight=\"bold\" text-anchor=\"middle\">頂面</text>\n\n            <rect x=\"35\" y=\"70\" width=\"55\" height=\"55\" fill=\"#fbbf24\" stroke=\"#334155\" stroke-width=\"1.5\"/>\n            <text x=\"62\" y=\"102\" font-size=\"11\" fill=\"#78350f\" font-weight=\"bold\" text-anchor=\"middle\">左側面</text>\n\n            <rect x=\"95\" y=\"70\" width=\"55\" height=\"55\" fill=\"#ffffff\" stroke=\"#334155\" stroke-width=\"1.5\"/>\n            <path d=\"M 103 105 Q 115 90 132 94 L 142 105 Z\" fill=\"#1d4ed8\"/>\n            <circle cx=\"108\" cy=\"101\" r=\"3\" fill=\"#f59e0b\"/>\n            <text x=\"122\" y=\"118\" font-size=\"9\" fill=\"#1e3a8a\" font-weight=\"bold\" text-anchor=\"middle\">正面 (鞋圖)</text>\n\n            <rect x=\"155\" y=\"70\" width=\"55\" height=\"55\" fill=\"#e2e8f0\" stroke=\"#334155\" stroke-width=\"1.5\"/>\n            <text x=\"182\" y=\"105\" font-size=\"22\" fill=\"#0f172a\" font-weight=\"bold\" text-anchor=\"middle\">!</text>\n            <text x=\"182\" y=\"118\" font-size=\"9\" fill=\"#475569\" text-anchor=\"middle\">右側面</text>\n\n            <rect x=\"95\" y=\"130\" width=\"55\" height=\"55\" fill=\"#38bdf8\" stroke=\"#334155\" stroke-width=\"1.5\"/>\n            <text x=\"122\" y=\"162\" font-size=\"11\" fill=\"#075985\" font-weight=\"bold\" text-anchor=\"middle\">底面</text>\n\n            <rect x=\"95\" y=\"190\" width=\"55\" height=\"50\" fill=\"#22c55e\" stroke=\"#334155\" stroke-width=\"1.5\"/>\n            <text x=\"122\" y=\"220\" font-size=\"11\" fill=\"#fff\" font-weight=\"bold\" text-anchor=\"middle\">背後片</text>\n          </svg>\n          <span style=\"font-size:12px; color:#64748b; margin-top:6px;\">2D 展開圖（含頂、正、底、兩側標示）</span>";
@@ -4062,6 +4090,7 @@ function snapPaper(p) {
   if (o.mode === 'fixed' && p.fixed && p.fixed.ids) {   // 固定題目：把題號、亂數種子，以及文字題的內容一起放進邀請碼，應徵者端就能拿到同一份題目
     o.fixed = fixedPack(p.fixed.ids, p.fixed.seed);
   }
+  try { const k = JSON.parse(localStorage.getItem('ssb_lykey') || 'null'); if (k) o.lyKey = k; } catch (e) {}
   return o;
 }
 function paperCfg(p) {
