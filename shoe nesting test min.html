@@ -286,7 +286,7 @@
     <!-- 管理員後台 -->
     <div id="view-admin" class="card" style="display:none">
       <div class="no-print" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px">
-        <div><div class="quiz-title" style="gap:10px" id="adm-title">管理員後台 <span class="score-badge">登入後才看得到</span></div><div id="adm-who" style="font-size:14px;color:#334155;margin-top:4px"></div><div style="font-size:12px;color:#94a3b8;margin-top:2px">版本：2026-12-14j</div></div>
+        <div><div class="quiz-title" style="gap:10px" id="adm-title">管理員後台 <span class="score-badge">登入後才看得到</span></div><div id="adm-who" style="font-size:14px;color:#334155;margin-top:4px"></div><div style="font-size:12px;color:#94a3b8;margin-top:2px">版本：2026-12-14k</div></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn" onclick="adminTrial()">試做測驗</button><button class="btn btn-secondary" onclick="adminLogout()">登出</button></div>
       </div>
       <div class="adm-tabs no-print">
@@ -2351,6 +2351,15 @@
       try { localStorage.setItem('ssb_lykey2', JSON.stringify(k)); } catch (e) {}
       document.getElementById('ly-key-ov').remove(); delete LYG[900]; alert('已儲存標準答案。請重新產生邀請碼，新的邀請碼才會用這份標準答案。');
     }
+    function lyKeyFromReport(btn) {
+      let P = {}; try { P = JSON.parse(btn.getAttribute('data-ans') || '{}'); } catch (e) {}
+      const ids = Object.keys(P); if (!ids.length) { alert('這份作答沒有紙版位置資料。'); return; }
+      if (!confirm('要把這份作答的紙版位置設為「分層拼版（實際紙版）」的標準答案嗎？\n之後產生的邀請碼會用這份答案計分。')) return;
+      let k = {}; try { k = JSON.parse(localStorage.getItem('ssb_lykey2') || '{}') || {}; } catch (e) {}
+      ids.forEach(id => { const v = P[id]; k[id] = [v[0], v[1], v[2]]; });
+      try { localStorage.setItem('ssb_lykey2', JSON.stringify(k)); } catch (e) {}
+      alert('已設定為標準答案（共 ' + ids.length + ' 片）。請重新產生邀請碼，新的邀請碼才會用這份答案。');
+    }
     function lyKeyReset() { try { localStorage.removeItem('ssb_lykey2'); } catch (e) {} const ov = document.getElementById('ly-key-ov'); if (ov) ov.remove(); delete LYG[900]; lyKeyEdit(); }
     function genLayerReal() {
       const R = LYREAL;
@@ -2591,9 +2600,10 @@
       const orderF = pairs.length ? oOk / pairs.length : 0;
       const rp = (A.rp || 0) + (A.rs || 0), retryF = rp <= LY_RETRY.free ? 1 : rp >= LY_RETRY.zero ? 0 : 1 - (rp - LY_RETRY.free) / (LY_RETRY.zero - LY_RETRY.free);
       const t = sec == null ? lyQTime(n) : sec, timeF = t <= LY_TIME.full ? 1 : t >= LY_TIME.zero ? 0 : 1 - (t - LY_TIME.full) / (LY_TIME.zero - LY_TIME.full);
-      // 重拼與時間的分數乘上位置準確度：沒拼好就不會因為「很快」或「沒重拼」拿分
-      const tot = (LY_W.pos * posF + LY_W.order * orderF * posF + LY_W.retry * retryF * posF + LY_W.time * timeF * posF) / 100;
-      return { acc: acc, posF: posF, good: good, n: sc.length, pairs: pairs.length, oOk: oOk, orderF: orderF, rp: A.rp || 0, rs: A.rs || 0, fine: A.f || 0, rot: A.r || 0, t: t, retryF: retryF, timeF: timeF, tot: tot, P: P };
+      // 重拼次數、作答時間：紙版全部放上鞋身才計分（沒拼完不會因為「很快」或「沒重拼」拿分）
+      const all = pc.every(x => { const p = pp(x.id); return p && lyOnBoard(q, p); });
+      const tot = (LY_W.pos * posF + LY_W.order * orderF + (all ? LY_W.retry * retryF + LY_W.time * timeF : 0)) / 100;
+      return { all: all, acc: acc, posF: posF, good: good, n: sc.length, pairs: pairs.length, oOk: oOk, orderF: orderF, rp: A.rp || 0, rs: A.rs || 0, fine: A.f || 0, rot: A.r || 0, t: t, retryF: retryF, timeF: timeF, tot: tot, P: P };
     }
     const lyMMSS = s => Math.floor(s / 60) + ' 分 ' + String(s % 60).padStart(2, '0') + ' 秒';
     function lyResult(info) {
@@ -2611,7 +2621,7 @@
     function lyTable(q, E) {
       return '<table class="ly-tb"><tr><th>紙版</th><th>部位</th><th>層</th>' + (E ? '<th>位置準確度</th>' : '') + '</tr>' + q.items.slice().sort((a, b) => a.layer - b.layer || (a.key < b.key ? -1 : 1)).map(it => { const v = E && !it.fixed && !it.free ? Math.round(E.acc[it.id] * 100) : null; return '<tr><td>(' + it.key + ')</td><td>' + it.name + '</td><td>第 ' + it.layer + ' 層</td>' + (E ? '<td style="font-weight:700;color:' + (v == null ? '#64748b' : v >= 60 ? '#166534' : '#b91c1c') + '">' + (v == null ? (it.free ? (E.acc[it.id] ? '已放（不計位置）' : '未放') : '底版') : v + '%') + '</td>' : '') + '</tr>'; }).join('') + '</table>';
     }
-    function lyRule() { return `計分方式：位置準確 ${LY_W.pos}%、疊放順序 ${LY_W.order}%、重拼次數 ${LY_W.retry}%、作答時間 ${LY_W.time}%。位置誤差在容許範圍內給滿分、超出逐漸扣分；重拼 ${LY_RETRY.free} 次內不扣、${LY_RETRY.zero} 次以上 0 分；${LY_TIME.full / 60} 分鐘內滿分、${LY_TIME.zero / 60} 分鐘以上 0 分。順序、重拼、時間三項會乘上位置準確度。`; }
+    function lyRule() { return `計分方式：位置準確 ${LY_W.pos}%、疊放順序 ${LY_W.order}%、重拼次數 ${LY_W.retry}%、作答時間 ${LY_W.time}%。位置誤差在容許範圍內給滿分、超出逐漸扣分；重拼 ${LY_RETRY.free} 次內不扣、${LY_RETRY.zero} 次以上 0 分；${LY_TIME.full / 60} 分鐘內滿分、${LY_TIME.zero / 60} 分鐘以上 0 分。紙版沒有全部放上鞋身時，重拼次數與作答時間兩項不計分。`; }
     function lyPreviewHtml(q) {
       const ans = lyImg(q, lyAnswerSt(q), { cap: ' ', badge: it => it.key + '・' + it.layer + '層', crop: true }, 0.55);
       const tray = lyImg(q, lyState(q), { cap: '題目畫面（紙版打亂）' }, 0.55);
@@ -2622,14 +2632,15 @@
       const g = LYG[n], q = g.q, E = lyEval(n, state.answers['Q' + n]);
       const mine = lyImg(q, Object.assign({}, g.st, { sel: -1, drag: null }), { cap: ' ', crop: true }, 0.55), ans = lyImg(q, lyAnswerSt(q), { cap: ' ', badge: it => it.key + '・' + it.layer + '層', crop: true }, 0.55);
       const mx = QINFO[n - 1] ? QINFO[n - 1].max : 20, pf = E.posF;
-      const row = (k, v, f, w, rule, mul) => { const pts = mx * w / 100 * f * (mul ? pf : 1); return '<tr><td><b>' + k + '</b></td><td>' + v + '</td><td style="color:#475569;font-size:12px">' + rule + '</td><td>' + Math.round(f * 100) + '%</td><td>' + w + '%</td><td><b>' + (Math.round(pts * 10) / 10) + '</b> / ' + (Math.round(mx * w / 10) / 10) + '</td></tr>'; };
+      const row = (k, v, f, w, rule, mul) => { if (mul && !E.all) f = 0; const pts = mx * w / 100 * f; return '<tr><td><b>' + k + '</b></td><td>' + v + '</td><td style="color:#475569;font-size:12px">' + rule + '</td><td>' + Math.round(f * 100) + '%</td><td>' + w + '%</td><td><b>' + (Math.round(pts * 10) / 10) + '</b> / ' + (Math.round(mx * w / 10) / 10) + '</td></tr>'; };
       const tb = '<table class="ly-tb"><tr><th>項目</th><th>表現</th><th>計分方式</th><th>得分率</th><th>權重</th><th>得分</th></tr>' +
         row('位置準確', '到位 ' + E.good + '／' + E.n + ' 片', pf, LY_W.pos, '每片和正確位置比距離與角度，在容許誤差內給滿分，偏越多扣越多；8 片平均', false) +
-        row('疊放順序', '對 ' + E.oOk + '／' + E.pairs + ' 組', E.orderF, LY_W.order, '會互相重疊的兩片，下層要先放、上層後放', true) +
-        row('重拼次數', '重拼 ' + E.rp + ' 次' + (E.rs ? '、全部重來 ' + E.rs + ' 次' : '') + '<br><span style="font-size:12px;color:#64748b">微調 ' + E.fine + ' 次、旋轉 ' + E.rot + ' 次不扣分</span>', E.retryF, LY_W.retry, '放好的紙版又拿起來大幅移動算 1 次；' + LY_RETRY.free + ' 次內不扣，' + LY_RETRY.zero + ' 次以上 0 分', true) +
+        row('疊放順序', '對 ' + E.oOk + '／' + E.pairs + ' 組', E.orderF, LY_W.order, '會互相重疊的兩片，下層要先放、上層後放', false) +
+        row('重拼次數', '重拼 ' + E.rp + ' 次' + (E.rs ? '、全部重來 ' + E.rs + ' 次' : '') + '<br><span style="font-size:12px;color:#64748b">微調 ' + E.fine + ' 次、旋轉 ' + E.rot + ' 次不扣分</span>', E.retryF, LY_W.retry, '放好的紙版又拿起來大幅移動算重拼 1 次；' + LY_RETRY.free + ' 次內拿滿分，之後每多 1 次少拿一些，' + LY_RETRY.zero + ' 次以上 0 分', true) +
         row('作答時間', lyMMSS(E.t), E.timeF, LY_W.time, LY_TIME.full / 60 + ' 分鐘內滿分，' + LY_TIME.zero / 60 + ' 分鐘以上 0 分，中間依比例', true) +
         '<tr style="background:#f1f5f9"><td colspan="5" style="text-align:right"><b>合計</b></td><td><b>' + Math.round(mx * E.tot) + '</b> / ' + mx + '</td></tr></table>' +
-        '<div style="font-size:12px;color:#64748b;margin-top:4px">※ 疊放順序、重拼次數、作答時間的得分會再乘上位置準確度（' + Math.round(pf * 100) + '%），沒拼好不會因為快或沒重拼而拿分。</div>';
+        '<div style="font-size:12px;color:#64748b;margin-top:4px">※ 每一項的得分＝滿分 × 得分率。重拼次數和作答時間是「表現好就拿分」：重拼越少、越快完成拿越多；但紙版沒有全部放上鞋身時，這兩項為 0 分。' + (E.all ? '' : '<b style="color:#b91c1c">本次未全部放上，這兩項不計分。</b>') + '</div>' +
+        (q.real ? '<div class="no-print" style="margin-top:6px"><button class="btn btn-secondary" style="padding:4px 10px;font-size:12px" data-ans="' + esc(JSON.stringify(E.P)) + '" onclick="lyKeyFromReport(this)">以這份作答設為標準答案</button></div>' : '');
       return tb + '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-start;margin-top:10px"><div><div class="ly-cap">成品圖</div><img class="rv-img" style="max-width:380px" src="' + lyProdImg(q) + '"></div><div><div class="ly-cap">各片位置準確度</div>' + lyTable(q, E) + '</div></div>' +
         '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px"><div style="flex:1 1 45%"><div class="ly-cap" style="font-size:15px;color:#1d4ed8">📝 應徵者作答</div><img class="rv-img" style="width:100%" src="' + mine + '"></div><div style="flex:1 1 45%"><div class="ly-cap" style="font-size:15px;color:#166534">✅ 正確答案</div><img class="rv-img" style="width:100%" src="' + ans + '"></div></div>';
     }
