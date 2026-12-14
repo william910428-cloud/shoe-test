@@ -287,7 +287,7 @@
     <!-- 管理員後台 -->
     <div id="view-admin" class="card" style="display:none">
       <div class="no-print" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px">
-        <div><div class="quiz-title" style="gap:10px" id="adm-title">管理員後台 <span class="score-badge">登入後才看得到</span></div><div id="adm-who" style="font-size:14px;color:#334155;margin-top:4px"></div><div style="font-size:12px;color:#94a3b8;margin-top:2px">版本：2026-12-14p</div></div>
+        <div><div class="quiz-title" style="gap:10px" id="adm-title">管理員後台 <span class="score-badge">登入後才看得到</span></div><div id="adm-who" style="font-size:14px;color:#334155;margin-top:4px"></div><div style="font-size:12px;color:#94a3b8;margin-top:2px">版本：2026-12-14q</div></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn" onclick="adminTrial()">試做測驗</button><button class="btn btn-secondary" onclick="adminLogout()">登出</button></div>
       </div>
       <div class="adm-tabs no-print">
@@ -2330,10 +2330,19 @@
       return im;
     }
     // 標準答案：管理員可在題目管理裡親手擺好後儲存；邀請碼會帶著這份標準答案給應徵者端計分
+    function lyKeyCur() {   // 管理員設定的標準答案：存在雲端（跟試卷一樣同步到每位管理員的電腦），本機只是備份
+      try { const P = (typeof PAPERS !== 'undefined') && PAPERS._LYKEY; if (P) return P.lyKey || null; } catch (e) {}
+      try { return JSON.parse(localStorage.getItem('ssb_lykey2') || 'null'); } catch (e) { return null; }
+    }
+    function lyKeyStore(k) {
+      try { if (k) localStorage.setItem('ssb_lykey2', JSON.stringify(k)); else localStorage.removeItem('ssb_lykey2'); } catch (e) {}
+      const ts = Date.now(), who = (typeof SESS !== 'undefined' && SESS && SESS.me && (SESS.me.name || SESS.me.id)) || '';
+      const o = { fmt: 'ssb-paper', pid: '_LYKEY', hidden: true, name: '（拼版測驗標準答案）', lyKey: k || null, by: who, del: false, ts2: ts, id: 'paper-_LYKEY-' + ts };
+      try { PAPERS._LYKEY = o; savePapers(); sendRecord(o); } catch (e) {}
+    }
     function lyKey() {
       try { const p = state.runOpts && state.runOpts.paper; if (p && p.lyKey) return p.lyKey; } catch (e) {}
-      try { const k = JSON.parse(localStorage.getItem('ssb_lykey2') || 'null'); if (k) return k; } catch (e) {}
-      return {};
+      return lyKeyCur() || {};
     }
     function lyKeyEdit() {
       const q = genLayerReal(); q.n = 900; q.items.forEach(it => { it.x0 = it.c[0]; it.y0 = it.c[1]; it.rot0 = it.trot || 0; });
@@ -2349,19 +2358,19 @@
     function lyKeySave() {
       const g = LYG[900]; if (!g) return; const k = {};
       g.q.items.forEach(it => { if (it.fixed) return; const p = g.st.P[it.id]; k[it.id] = [Math.round(p.x * 100) / 100, Math.round(p.y * 100) / 100, Math.round(p.rot * 10) / 10]; });
-      try { localStorage.setItem('ssb_lykey2', JSON.stringify(k)); } catch (e) {}
-      document.getElementById('ly-key-ov').remove(); delete LYG[900]; alert('已儲存標準答案。請重新產生邀請碼，新的邀請碼才會用這份標準答案。');
+      lyKeyStore(k);
+      document.getElementById('ly-key-ov').remove(); delete LYG[900]; alert('已儲存標準答案，並同步到雲端（所有管理員都會用這份）。之後產生的邀請碼會用這份標準答案；已發出的邀請碼不受影響。');
     }
     function lyKeyFromReport(btn) {
       let P = {}; try { P = JSON.parse(btn.getAttribute('data-ans') || '{}'); } catch (e) {}
       const ids = Object.keys(P); if (!ids.length) { alert('這份作答沒有紙版位置資料。'); return; }
       if (!confirm('要把這份作答的紙版位置設為「分層拼版（實際紙版）」的標準答案嗎？\n之後產生的邀請碼會用這份答案計分。')) return;
-      let k = {}; try { k = JSON.parse(localStorage.getItem('ssb_lykey2') || '{}') || {}; } catch (e) {}
+      const k = Object.assign({}, lyKeyCur() || {});
       ids.forEach(id => { const v = P[id]; k[id] = [v[0], v[1], v[2]]; });
-      try { localStorage.setItem('ssb_lykey2', JSON.stringify(k)); } catch (e) {}
-      alert('已設定為標準答案（共 ' + ids.length + ' 片）。請重新產生邀請碼，新的邀請碼才會用這份答案。');
+      lyKeyStore(k);
+      alert('已設定為標準答案（共 ' + ids.length + ' 片），並同步到雲端（所有管理員都會用這份）。之後產生的邀請碼會用這份答案；已發出的邀請碼不受影響。');
     }
-    function lyKeyReset() { try { localStorage.removeItem('ssb_lykey2'); } catch (e) {} const ov = document.getElementById('ly-key-ov'); if (ov) ov.remove(); delete LYG[900]; lyKeyEdit(); }
+    function lyKeyReset() { if (!confirm('確定還原成系統預設的標準答案？')) return; lyKeyStore(null); const ov = document.getElementById('ly-key-ov'); if (ov) ov.remove(); delete LYG[900]; lyKeyEdit(); }
     function genLayerReal() {
       const R = LYREAL;
       const DEF = [['base', '鞋身', 1], ['strA', '鞋面飾條（上片）', 2], ['strB', '鞋面飾條（下片）', 2], ['yA', 'Y 形飾片（下片）', 3], ['yB', 'Y 形飾片（上片）', 3], ['eye', '眼套', 4], ['toe', '鞋頭片', 3], ['trap', '後套', 4], ['wing', '月形', 5]];
@@ -2663,7 +2672,7 @@
       const ans = lyImg(q, lyAnswerSt(q), { cap: ' ', badge: it => it.key + '・' + it.layer + '層', crop: true }, 0.55);
       const tray = lyImg(q, lyState(q), { cap: '題目畫面（紙版打亂）' }, 0.55);
       return '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-start"><div><div class="ly-cap">成品圖</div><img class="rv-img" style="max-width:420px" src="' + lyProdImg(q) + '"></div><div>' + lyTable(q) + '</div></div>' +
-        '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px"><div style="flex:1 1 45%"><div class="ly-cap">題目畫面</div><img class="rv-img" style="width:100%" src="' + tray + '"></div><div style="flex:1 1 45%"><div class="ly-cap" style="color:#166534">✅ 正確答案</div><img class="rv-img" style="width:100%" src="' + ans + '"></div></div>' + (q.real ? '<div style="margin-top:8px"><button class="btn" onclick="lyKeyEdit()">調整標準答案</button> <span style="font-size:12px;color:#64748b">' + (localStorage.getItem('ssb_lykey2') ? '目前使用：管理員自訂的標準答案' : '目前使用：系統預設的標準答案') + '</span></div>' : '') + '<div class="rp-note">' + lyRule() + '</div>';
+        '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px"><div style="flex:1 1 45%"><div class="ly-cap">題目畫面</div><img class="rv-img" style="width:100%" src="' + tray + '"></div><div style="flex:1 1 45%"><div class="ly-cap" style="color:#166534">✅ 正確答案</div><img class="rv-img" style="width:100%" src="' + ans + '"></div></div>' + (q.real ? '<div style="margin-top:8px"><button class="btn" onclick="lyKeyEdit()">調整標準答案</button> <span style="font-size:12px;color:#64748b">' + (lyKeyCur() ? '目前使用：管理員自訂的標準答案' + (PAPERS._LYKEY && PAPERS._LYKEY.by ? '（' + esc(PAPERS._LYKEY.by) + ' 設定）' : '') : '目前使用：系統預設的標準答案') + '</span></div>' : '') + '<div class="rp-note">' + lyRule() + '</div>';
     }
     function lyReview(n) {
       const g = LYG[n], q = g.q, E = lyEval(n, state.answers['Q' + n]);
@@ -4076,7 +4085,7 @@ function loadQB() { try { QB = JSON.parse(localStorage.getItem('ssb_qb_v1') || '
 function saveQB() { try { localStorage.setItem('ssb_qb_v1', JSON.stringify(QB)); } catch (e) { alert('瀏覽器儲存空間不足（圖片可能太大），這次修改只會暫存在畫面上，請改用較小的圖片。'); } }
 function mergeP(o) { if (!o || !o.pid) return false; const ex = PAPERS[o.pid]; if (ex && (ex.ts2 || 0) >= (o.ts2 || 0)) return false; PAPERS[o.pid] = o; return true; }
 function mergeQ(o) { if (!o || !o.qid) return false; const ex = QB[o.qid]; if (ex && (ex.ts2 || 0) >= (o.ts2 || 0)) return false; QB[o.qid] = o; return true; }
-function livePapers() { const rk = p => { const i = ['PT', 'PD', 'PS'].indexOf(p.pid); return i < 0 ? 3 : i; }; return Object.values(PAPERS).filter(p => !p.del).sort((a, b) => rk(a) - rk(b) || (a.ts0 || 0) - (b.ts0 || 0) || a.name.localeCompare(b.name)); }
+function livePapers() { const rk = p => { const i = ['PT', 'PD', 'PS'].indexOf(p.pid); return i < 0 ? 3 : i; }; return Object.values(PAPERS).filter(p => !p.del && !p.hidden).sort((a, b) => rk(a) - rk(b) || (a.ts0 || 0) - (b.ts0 || 0) || a.name.localeCompare(b.name)); }
 
 // ---- 題型：內建題型用編號，自訂題型用「c:名稱」 ----
 function typeSlot(t) {
@@ -4138,7 +4147,7 @@ function snapPaper(p) {
   if (o.mode === 'fixed' && p.fixed && p.fixed.ids) {   // 固定題目：把題號、亂數種子，以及文字題的內容一起放進邀請碼，應徵者端就能拿到同一份題目
     o.fixed = fixedPack(p.fixed.ids, p.fixed.seed);
   }
-  try { const k = JSON.parse(localStorage.getItem('ssb_lykey2') || 'null'); if (k) o.lyKey = k; } catch (e) {}
+  try { const k = lyKeyCur(); if (k) o.lyKey = k; } catch (e) {}
   return o;
 }
 function paperCfg(p) {
