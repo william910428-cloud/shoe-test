@@ -287,7 +287,7 @@
     <!-- 管理員後台 -->
     <div id="view-admin" class="card" style="display:none">
       <div class="no-print" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px">
-        <div><div class="quiz-title" style="gap:10px" id="adm-title">管理員後台 <span class="score-badge">登入後才看得到</span></div><div id="adm-who" style="font-size:14px;color:#334155;margin-top:4px"></div><div style="font-size:12px;color:#94a3b8;margin-top:2px">版本：2026-12-14m</div></div>
+        <div><div class="quiz-title" style="gap:10px" id="adm-title">管理員後台 <span class="score-badge">登入後才看得到</span></div><div id="adm-who" style="font-size:14px;color:#334155;margin-top:4px"></div><div style="font-size:12px;color:#94a3b8;margin-top:2px">版本：2026-12-14n</div></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn" onclick="adminTrial()">試做測驗</button><button class="btn btn-secondary" onclick="adminLogout()">登出</button></div>
       </div>
       <div class="adm-tabs no-print">
@@ -303,7 +303,7 @@
         <div class="rp-note" style="margin-top:0">先設定好每一種試卷類別（例如開發、幕僚…）：要出哪些題型、題數、難易度與作答時間。產生邀請碼時，再指定這位應徵者要測哪一份試卷。</div>
         <div class="adm-bar"><button class="btn" onclick="pEdit()">＋ 新增試卷</button><span id="pp-msg" style="font-size:13px;color:#16a34a;font-weight:600"></span></div>
         <div id="pp-edit" class="pp-edit" style="display:none"></div>
-        <table class="rp-tbl rp-small"><thead><tr><th>試卷類別</th><th>題型範圍</th><th>3D 紙樣題</th><th>簡單／中等／困難</th><th>總題數</th><th>作答時間</th><th>操作</th></tr></thead><tbody id="pp-body"></tbody></table>
+        <table class="rp-tbl rp-small"><thead><tr><th>試卷類別</th><th>題型範圍</th><th>拼版測驗</th><th>簡單／中等／困難</th><th>總題數</th><th>作答時間</th><th>操作</th></tr></thead><tbody id="pp-body"></tbody></table>
       </div>
 
       <div id="adm-p-gen" style="display:none" class="no-print">
@@ -4153,7 +4153,7 @@ function renderPapers() {
   const body = document.getElementById('pp-body'); if (!body) return;
   body.innerHTML = livePapers().map(p => {
     const key = regPaper(p), pc = poolCount(key), warn = ['easy', 'mid', 'hard'].filter(d => (p[d] | 0) > pc[d]);
-    return '<tr><td><b>' + esc(p.name) + '</b>' + (p.mode === 'fixed' ? ' <span class="qs-tag qs-m">固定題目</span>' : ' <span class="qs-tag">隨機抽題</span>') + (p.n3 ? (p.names ? ' <span class="qs-tag">紙樣有名稱</span>' : '') : '') + '<br><small style="color:#64748b">' + esc(p.title || (p.name + '能力測驗')) + (p.by ? '<br>最後修改：' + esc(p.by) : '') + '</small></td><td style="font-size:12px;max-width:260px">' + esc(paperTypesTxt(p)) + '</td><td>' + (p.n3 ? p.n3 + ' 題（' + D3_TXT[p.d3 | 0] + '）' : '—') + '</td><td>' + (p.easy | 0) + '／' + (p.mid | 0) + '／' + (p.hard | 0) + (warn.length ? '<br><small style="color:#dc2626">題庫不足：' + warn.map(d => DIFF_TXT[d]).join('、') + '</small>' : '') + '</td><td><b>' + paperTotal(p) + '</b></td><td>' + (p.min | 0) + ' 分鐘</td>' +
+    return '<tr><td><b>' + esc(p.name) + '</b>' + (p.mode === 'fixed' ? ' <span class="qs-tag qs-m">固定題目</span>' : ' <span class="qs-tag">隨機抽題</span>') + '' + '<br><small style="color:#64748b">' + esc(p.title || (p.name + '能力測驗')) + (p.by ? '<br>最後修改：' + esc(p.by) : '') + '</small></td><td style="font-size:12px;max-width:260px">' + esc(paperTypesTxt(p)) + '</td><td>' + (p.n3 ? '1 題' : '—') + '</td><td>' + (p.easy | 0) + '／' + (p.mid | 0) + '／' + (p.hard | 0) + (warn.length ? '<br><small style="color:#dc2626">題庫不足：' + warn.map(d => DIFF_TXT[d]).join('、') + '</small>' : '') + '</td><td><b>' + paperTotal(p) + '</b></td><td>' + (p.min | 0) + ' 分鐘</td>' +
       '<td style="white-space:nowrap"><button class="btn-action" onclick="pEdit(\'' + p.pid + '\')">編輯</button> <button class="btn-action" onclick="pCopy(\'' + p.pid + '\')">複製</button> <button class="btn-action" onclick="pTrial(\'' + p.pid + '\')">試做</button> <button class="btn-action" onclick="pUse(\'' + p.pid + '\')">產生邀請碼</button> <button class="btn-action" onclick="pDel(\'' + p.pid + '\')">刪除</button></td></tr>';
   }).join('') || '<tr><td colspan="7" style="text-align:center;color:#94a3b8;padding:20px">還沒有任何試卷，請按「＋ 新增試卷」。</td></tr>';
   giFill();
@@ -4172,20 +4172,17 @@ function pEdit(pid, copy) {
       '<select data-c="' + esc(k) + '" onchange="peCnt(this)">' + opts + '</select></label>'; };
   const txt = TXT_SLOTS.filter(s => BANK.some(b => b.slot === s)).map(s => row(s, s)).join('');
   const gfx = GFX_SLOTS.filter(s => BANK.some(b => b.slot === s)).map(s => row(s, s)).join('');
-  const cus = customTypes().map(k => row(typeSlot(k), k)).join('') || '<div style="color:#94a3b8;font-size:13px">（還沒有自訂題型；在「題目管理」新增題目時可以建立新的題型）</div>';
+  const lyOn = (p.n3 | 0) > 0;
+  const lyRow = '<label class="pe-ty' + (lyOn ? ' on' : '') + '"><input type="checkbox" id="pe-ly"' + (lyOn ? ' checked' : '') + ' onchange="this.parentNode.classList.toggle(\'on\',this.checked);peUpdate()"> 拼版測驗 <small>（1 題，固定排第 1 題）</small></label>';
+  const cus = lyRow + customTypes().map(k => row(typeSlot(k), k)).join('');
   box.innerHTML = '<div class="quiz-title" style="font-size:17px;margin:0 0 10px">' + (p.pid ? '編輯試卷：' + esc(p.name) : '新增試卷') + '</div>' +
     '<div class="gi-grid"><div><label>試卷類別 <span style="color:#dc2626">*</span></label><input type="text" id="pe-name" value="' + esc(p.name) + '" placeholder="例如：開發部門、幕僚單位、品管" oninput="peUpdate()"></div>' +
     '<div><label>報告標題</label><input type="text" id="pe-title" value="' + esc(p.title || '') + '" placeholder="留空＝「試卷類別＋能力測驗」"></div></div>' +
-    '<div class="pe-sec">試卷用途</div>' +
-    '<label style="display:flex;gap:6px;align-items:flex-start;margin:4px 0;font-size:14px"><input type="checkbox" id="pe-only"' + (p.only ? ' checked' : '') + ' onchange="peOnly(this.checked)"> <span><b>只考「分層拼版」一題</b>（培訓用）：不用勾選其他題型，試卷只有這一題。</span></label>' +
-    '<label style="display:flex;gap:6px;align-items:flex-start;margin:4px 0 10px;font-size:14px"><input type="checkbox" id="pe-rev"' + (p.showReview ? ' checked' : '') + ' onchange="peUpdate()"> <span><b>交卷後直接顯示成績與解析</b>（培訓用）：作答者交卷後馬上看到自己的分數、正確答案和解析。<small style="color:#b91c1c">招募應徵者請不要勾選。</small></span></label>' +
     '<div id="pe-normal"><div class="pe-sec">題型範圍（勾選這份試卷要出的題型）</div><div class="pe-grp-t">文字題</div><div class="pe-tys">' + txt + '</div><div class="pe-grp-t">圖形空間題</div><div class="pe-tys">' + gfx + '</div><div class="pe-grp-t">自訂題型</div><div class="pe-tys">' + cus + '</div>' +
     '<div style="font-size:13px;color:#475569;margin:8px 0">「出題數」選幾題，這個題型就固定出幾題；選「自動」的題型，會用下面的難易度題數補滿。</div>' +
     '<label style="display:flex;gap:6px;align-items:center;margin:10px 0;font-size:14px"><input type="checkbox" id="pe-core"' + (p.coreShare ? ' checked' : '') + ' onchange="peUpdate()"> 文字題優先：「自動」的題目中，每種難度約 7 成出文字題</label>' +
     '</div>' +
     '<div class="pe-sec">題數、難易度與時間</div><div class="gi-grid">' +
-    '<div class="pe-hide-only"><label>第一大題：分層拼版（0＝不出，1 以上＝出 1 題）</label><input type="number" id="pe-n3" min="0" max="2" value="' + (p.n3 | 0) + '" oninput="peUpdate()"></div>' +
-    '<div class="pe-hide-only"><label>分層拼版難度（實際紙版題不分難度）</label><select id="pe-d3" onchange="peUpdate()">' + D3_TXT.map((t, i) => '<option value="' + i + '"' + ((p.d3 | 0) === i ? ' selected' : '') + '>' + t + '</option>').join('') + '</select></div>' +
     '<div class="pe-hide-only"><label>簡單題數</label><input type="number" id="pe-e" min="0" max="35" value="' + (p.easy | 0) + '" oninput="peUpdate()"><div class="gi-av" id="pe-av-e"></div></div>' +
     '<div class="pe-hide-only"><label>中等題數</label><input type="number" id="pe-m" min="0" max="35" value="' + (p.mid | 0) + '" oninput="peUpdate()"><div class="gi-av" id="pe-av-m"></div></div>' +
     '<div class="pe-hide-only"><label>困難題數</label><input type="number" id="pe-h" min="0" max="35" value="' + (p.hard | 0) + '" oninput="peUpdate()"><div class="gi-av" id="pe-av-h"></div></div>' +
@@ -4199,7 +4196,7 @@ function pEdit(pid, copy) {
     '</div>' +
     '<div id="pe-sum" style="font-size:14px;margin:6px 0 12px"></div><div id="pe-err" style="color:#dc2626;font-size:13px;font-weight:600;margin-bottom:6px"></div>' +
     '<button class="btn" onclick="pSave()">儲存試卷</button> <button class="btn btn-secondary" onclick="pTrial()">用這個設定試做</button> <button class="btn btn-secondary" onclick="pClose()">取消</button>';
-  peOnly(!!p.only, true); box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  peUpdate(); box.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 function peRead() {
   const p = window._pe, g = id => document.getElementById(id), n = id => Math.max(0, parseInt(g(id).value, 10) || 0);
@@ -4207,9 +4204,9 @@ function peRead() {
   document.querySelectorAll('#pp-edit input[data-k]').forEach(i => { const k = i.getAttribute('data-k'); if (i.checked) types.push(/^\d+$/.test(k) ? +k : k); });
   const cnt = {}; document.querySelectorAll('#pp-edit select[data-c]').forEach(s => { const k = s.getAttribute('data-c'), on = document.querySelector('#pp-edit input[data-k="' + k + '"]'); if (s.value && on && on.checked) cnt[k] = +s.value; });
   const md = document.querySelector('#pp-edit input[name=pe-mode]:checked');
-  const o = Object.assign({}, p, { mode: md && md.value === 'fixed' ? 'fixed' : 'random', names: !!(g('pe-names') && g('pe-names').checked), fixed: p.fixed || null, name: g('pe-name').value.trim(), title: g('pe-title').value.trim(), types: types, w: w, cnt: cnt, coreShare: g('pe-core').checked ? 0.7 : 0, n3: Math.min(2, n('pe-n3')), d3: parseInt(g('pe-d3').value, 10) || 0, easy: Math.min(35, n('pe-e')), mid: Math.min(35, n('pe-m')), hard: Math.min(35, n('pe-h')) });
-  o.only = !!(g('pe-only') && g('pe-only').checked); o.showReview = !!(g('pe-rev') && g('pe-rev').checked);
-  if (o.only) { o.n3 = 1; o.easy = 0; o.mid = 0; o.hard = 0; o.types = []; o.cnt = {}; }
+  const o = Object.assign({}, p, { mode: md && md.value === 'fixed' ? 'fixed' : 'random', names: !!(g('pe-names') && g('pe-names').checked), fixed: p.fixed || null, name: g('pe-name').value.trim(), title: g('pe-title').value.trim(), types: types, w: w, cnt: cnt, coreShare: g('pe-core').checked ? 0.7 : 0, n3: g('pe-ly') && g('pe-ly').checked ? 1 : 0, d3: 0, easy: Math.min(35, n('pe-e')), mid: Math.min(35, n('pe-m')), hard: Math.min(35, n('pe-h')) });
+  o.only = false; o.showReview = false;
+  if (!o.types.length) { o.easy = 0; o.mid = 0; o.hard = 0; o.cnt = {}; }   // 沒勾其他題型＝只出拼版測驗
   o.min = window._peMinTouched ? Math.max(1, Math.min(600, n('pe-min') || 45)) : sugMin(o);
   return o;
 }
@@ -4230,7 +4227,7 @@ function peUpdate() {
   ['e', 'm', 'h'].forEach((k, i) => { const d = ['easy', 'mid', 'hard'][i], el = document.getElementById('pe-av-' + k); el.textContent = '題庫有 ' + pc[d] + ' 題'; el.style.color = o[d] > pc[d] ? '#dc2626' : '#64748b'; });
   const tot = paperTotal(o);
   peFixedShow(o);
-  if (o.only) { document.getElementById('pe-sum').innerHTML = '這份試卷只有「分層拼版（實際紙版）」<b>1</b> 題，作答時間 <b>' + o.min + '</b> 分鐘' + (o.showReview ? '，交卷後直接顯示成績與解析。' : '。'); return; }
+  if (!o.types.length && o.n3) { document.getElementById('pe-sum').innerHTML = '這份試卷只有「拼版測驗」<b>1</b> 題，作答時間 <b>' + o.min + '</b> 分鐘。'; return; }
   document.getElementById('pe-sum').innerHTML = '這份試卷每次會出 <b>' + tot + '</b> 題（' + (o.mode === 'fixed' ? '固定題目，每位應徵者都一樣' : '從勾選的 ' + o.types.length + ' 種題型隨機抽題') + '），作答時間 <b>' + o.min + '</b> 分鐘' + (['easy', 'mid', 'hard'].some(d => o[d] > pc[d]) ? '　<span style="color:#dc2626">紅字的難度題庫不夠，會以題庫現有題數為上限。</span>' : '');
 }
 function peSig(o) { return JSON.stringify([o.n3 | 0, o.d3 | 0, o.easy | 0, o.mid | 0, o.hard | 0, (o.types || []).map(String).sort(), o.w || {}, o.coreShare || 0, o.cnt || {}]); }
@@ -4260,7 +4257,7 @@ function pSave() {
   if (o.mode === 'fixed' && (!o.fixed || !o.fixed.ids || o.fixed.sig !== peSig(o))) { if (!peDraw(true)) { er.textContent = '題目內容還沒載入完成，無法抽固定題目，請稍等幾秒再按一次儲存。'; return; } o = peRead(); }
   if (!o.name) { er.textContent = '請輸入試卷類別。'; return; }
   if (livePapers().some(p => p.name === o.name && p.pid !== o.pid)) { er.textContent = '已經有同名的試卷類別，請換一個名稱。'; return; }
-  if (o.easy + o.mid + o.hard > 0 && !o.types.length) { er.textContent = '請至少勾選一種題型。'; return; }
+  if (!o.types.length && !o.n3) { er.textContent = '請至少勾選一種題型。'; return; }
   if (paperTotal(o) < 1) { er.textContent = '至少要有 1 題。'; return; }
   if (!o.pid) { o.pid = 'P' + rid(6); o.ts0 = Date.now(); }
   o.base = paperBase(o); o.fmt = 'ssb-paper'; o.del = false; o.ts2 = Date.now(); o.id = 'paper-' + o.pid + '-' + o.ts2;
