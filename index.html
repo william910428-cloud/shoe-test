@@ -286,7 +286,7 @@
     <!-- 管理員後台 -->
     <div id="view-admin" class="card" style="display:none">
       <div class="no-print" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px">
-        <div><div class="quiz-title" style="gap:10px" id="adm-title">管理員後台 <span class="score-badge">登入後才看得到</span></div><div id="adm-who" style="font-size:14px;color:#334155;margin-top:4px"></div><div style="font-size:12px;color:#94a3b8;margin-top:2px">版本：2026-12-14k</div></div>
+        <div><div class="quiz-title" style="gap:10px" id="adm-title">管理員後台 <span class="score-badge">登入後才看得到</span></div><div id="adm-who" style="font-size:14px;color:#334155;margin-top:4px"></div><div style="font-size:12px;color:#94a3b8;margin-top:2px">版本：2026-12-14l</div></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn" onclick="adminTrial()">試做測驗</button><button class="btn btn-secondary" onclick="adminLogout()">登出</button></div>
       </div>
       <div class="adm-tabs no-print">
@@ -2363,7 +2363,7 @@
     function lyKeyReset() { try { localStorage.removeItem('ssb_lykey2'); } catch (e) {} const ov = document.getElementById('ly-key-ov'); if (ov) ov.remove(); delete LYG[900]; lyKeyEdit(); }
     function genLayerReal() {
       const R = LYREAL;
-      const DEF = [['base', '鞋身', 1], ['strA', '鞋面飾條（上片）', 2], ['strB', '鞋面飾條（下片）', 2], ['yA', 'Y 形飾片（下片）', 3], ['yB', 'Y 形飾片（上片）', 3], ['eye', '眼片', 4], ['toe', '鞋頭片', 3], ['trap', '後套', 4], ['wing', '後跟片（月形）', 5]];
+      const DEF = [['base', '鞋身', 1], ['strA', '鞋面飾條（上片）', 2], ['strB', '鞋面飾條（下片）', 2], ['yA', 'Y 形飾片（下片）', 3], ['yB', 'Y 形飾片（上片）', 3], ['eye', '眼套', 4], ['toe', '鞋頭片', 3], ['trap', '後套', 4], ['wing', '月形', 5]];
       const keys = shuffled(['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I']);
       const TINT = { base: '#f8fafc', strA: '#dbeafe', strB: '#dbeafe', yA: '#fef08a', yB: '#fef08a', eye: '#bbf7d0', toe: '#fbcfe8', trap: '#ddd6fe', wing: '#fed7aa' };
       const K = lyKey();
@@ -2376,7 +2376,7 @@
       return {
         layered: true, real: true, H: 1060, BW: 1000, n: 0, items: items, maxL: 4, prodImg: R._prod, title: '分層拼版（實際紙版）', correct: '',
         desc: '上方是做好的鞋子，下方是這雙鞋的實際紙版。請依照鞋子的結構，<b>由下往上</b>把紙版疊到左邊的鞋身上：紙版的邊緣對齊鞋身上的<b>結構線</b>，有<b>中心線</b>的紙版要對齊中心線，上層紙版要蓋住下層的<b>記號</b>。紙版不可能和結構線完全重合，對齊到最接近即可。',
-        explain: () => '<b class="k">解析：</b>鞋身（第 1 層）上畫了鞋面飾條、Y 形飾片、眼片、鞋頭片的結構線；鞋面飾條上又畫了 Y 形飾片和眼片的結構線，Y 形飾片上畫了眼片的結構線，所以由下往上是：鞋身 → 鞋面飾條 → Y 形飾片／鞋頭片 → 眼片。後套壓在 Y 形飾片的後端上，中心線（後中縫）對齊鞋身的後跟邊；後跟片（月形）疊在後套上，中心線對齊後套中心線，並把後套上緣的弧線記號蓋住。<br><b class="k">解題技巧：</b>先看哪片紙版上畫著別片的外形線，被畫的那片就在上面；對位時先對中心線，再讓紙版的邊貼著下層的結構線，最後用旋轉微調角度。'
+        explain: () => '<b class="k">解析：</b>鞋身（第 1 層）上畫了鞋面飾條、Y 形飾片、眼套、鞋頭片的結構線；鞋面飾條上又畫了 Y 形飾片和眼套的結構線，Y 形飾片上畫了眼套的結構線，所以由下往上是：鞋身 → 鞋面飾條 → Y 形飾片／鞋頭片 → 眼套。後套壓在 Y 形飾片的後端上，中心線（後中縫）對齊鞋身的後跟邊；月形疊在後套上，中心線對齊後套中心線，並把後套上緣的弧線記號蓋住。<br><b class="k">解題技巧：</b>先看哪片紙版上畫著別片的外形線，被畫的那片就在上面；對位時先對中心線，再讓紙版的邊貼著下層的結構線，最後用旋轉微調角度。'
       };
     }
     function lyOrderTxt(items) {
@@ -2435,6 +2435,34 @@
         c.fillStyle = '#fff'; c.font = 'bold 13px sans-serif'; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillText(opt.badge, X + 3, Y + 8);
       }
     }
+    // 代號位置：找這片紙版沒被上層蓋住、離邊緣最遠的點
+    function lyBadgePos(q, st, ord) {
+      const key = ord.join(',') + '|' + q.items.map(it => { const p = st.P[it.id]; return it.id + ':' + p.x.toFixed(1) + ',' + p.y.toFixed(1) + ',' + p.rot; }).join(';');
+      if (st._bpk === key) return st._bp;
+      if (st.drag != null && st._bp) return st._bp;   // 拖曳中先用舊位置，放開再重算
+      const W = {}; q.items.forEach(it => { const p = st.P[it.id]; W[it.id] = lyRotP(it.loc, p.rot).map(v => [v[0] + p.x, v[1] + p.y]); });
+      const segD = (pt, P) => { let m = 1e9; for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length], dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((pt[0] - a[0]) * dx + (pt[1] - a[1]) * dy) / L)); m = Math.min(m, Math.hypot(pt[0] - a[0] - t * dx, pt[1] - a[1] - t * dy)); } return m; };
+      const out = {};
+      ord.forEach((i, k) => {
+        const it = q.items[i], P = W[it.id], above = ord.slice(k + 1).map(j => W[q.items[j].id]), bb = lyBox(P), st2 = Math.max(3, Math.min(bb[2] - bb[0], bb[3] - bb[1]) / 12);
+        let best = null, bd = -1;
+        for (let x = bb[0] + st2 / 2; x < bb[2]; x += st2) for (let y = bb[1] + st2 / 2; y < bb[3]; y += st2) {
+          const pt = [x, y]; if (!inPoly(pt, P) || above.some(A => inPoly(pt, A))) continue;
+          let d = segD(pt, P); above.forEach(A => { d = Math.min(d, segD(pt, A)); }); if (it.fixed) d = Math.min(d, 12);
+          if (d > bd) { bd = d; best = pt; }
+        }
+        out[it.id] = best;
+      });
+      st._bpk = key; st._bp = out; return out;
+    }
+    function lyBadge(c, it, st, txt, at) {
+      const S = LY.S, bb = lyBox(lyRotP(it.loc, st.rot));
+      c.font = 'bold 13px sans-serif'; const w = c.measureText(txt).width + 10;
+      let X = LY.OX + (st.x + bb[0]) * S + 2, Y = LY.OY + (st.y + bb[1]) * S + 2;
+      if (at) { X = LY.OX + at[0] * S - w / 2 + 2; Y = LY.OY + at[1] * S - 8; }
+      c.fillStyle = 'rgba(30,64,175,0.92)'; c.beginPath(); c.roundRect(X - 2, Y - 2, w, 20, 5); c.fill();
+      c.fillStyle = '#fff'; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillText(txt, X + 3, Y + 8);
+    }
     function lyTri(c, x, y, dir, col) { const l = Math.hypot(dir[0], dir[1]) || 1, ux = dir[0] / l, uy = dir[1] / l, px = -uy, py = ux; c.beginPath(); c.moveTo(x - px * 5, y - py * 5); c.lineTo(x + px * 5, y + py * 5); c.lineTo(x + ux * 8, y + uy * 8); c.closePath(); c.fillStyle = col; c.fill(); }
     function lyDrawBoard(c, q, st, opt) {
       opt = opt || {};
@@ -2445,7 +2473,9 @@
       const ord = q.items.map((x, i) => i).sort((a, b) => (lay(q.items[a].id) - lay(q.items[b].id)) || (st.z[q.items[a].id] || 0) - (st.z[q.items[b].id] || 0));
       if (st.drag != null) { const i = ord.indexOf(st.drag); if (i >= 0) { ord.splice(i, 1); ord.push(st.drag); } }
       (q.guide ? [q.guide] : []).forEach(G => { const X = LY.OX + G[0][0] * LY.S, Y0 = LY.OY + G[0][1] * LY.S, Y1 = LY.OY + G[1][1] * LY.S; c.beginPath(); c.moveTo(X, Y0); c.lineTo(X, Y1); c.setLineDash([6, 5]); c.strokeStyle = '#64748b'; c.lineWidth = 1.5; c.stroke(); c.setLineDash([]); c.beginPath(); c.moveTo(X - 7, Y0 + 22 - 10); c.lineTo(X + 7, Y0 + 22 - 10); c.lineTo(X, Y0 + 22); c.closePath(); c.fillStyle = '#64748b'; c.fill(); c.fillStyle = '#64748b'; c.font = '12px sans-serif'; c.textAlign = 'left'; c.fillText('後中心線（▼＝後套上緣）', X + 10, Y1 - 14); });
-      ord.forEach(i => { const it = q.items[i], p = st.P[it.id]; lyDrawPiece(c, q, it, p, { shadow: !it.fixed, sel: st.sel === i, badge: opt.badge ? opt.badge(it) : it.key }); });
+      ord.forEach(i => { const it = q.items[i], p = st.P[it.id]; lyDrawPiece(c, q, it, p, { shadow: !it.fixed, sel: st.sel === i }); });
+      const bp = lyBadgePos(q, st, ord);
+      ord.forEach(i => { const it = q.items[i]; lyBadge(c, it, st.P[it.id], opt.badge ? opt.badge(it) : it.key, bp[it.id]); });   // 代號最後畫，放在這片露出來的地方
     }
     // 成品圖（外側）：展開圖外側半片＋鞋頭壓低一點，看起來像鞋子
     function lyWarp(p) { const x = p[0], k = x < 120 ? 0.5 + 0.5 * Math.pow(Math.max(0, x) / 120, 0.8) : 1, y = 108 - (108 - p[1]) * k - (x < 60 ? 9 * Math.pow(1 - x / 60, 2) : 0); return [x, y]; }
