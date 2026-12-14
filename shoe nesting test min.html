@@ -241,7 +241,8 @@
   @media (max-width: 880px) { .tool-views { flex: 1 1 100% !important; grid-template-columns: repeat(6, 1fr); padding: 4px; } .tool-views .tv-t { display: none; } .tool-views button { padding: 5px 0; font-size: 12px; } }
   .pw-box { background: #fff; border-radius: 12px; padding: 20px; width: 100%; max-width: 380px; box-shadow: 0 10px 30px rgba(0,0,0,.25); }
 .ly-top{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start}.ly-prod{flex:1 1 320px}.ly-prod canvas{width:100%;max-width:560px;height:auto;border:1px solid #e2e8f0;border-radius:8px;background:#fff}.ly-sels{flex:1 1 260px}.ly-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}.ly-sl{display:flex;align-items:center;gap:6px;font-size:14px;border:1px solid #cbd5e1;border-radius:6px;padding:4px 8px;background:#fff}.ly-sl select{flex:1;padding:4px;font-size:14px}.ly-sl select.on{background:#eff6ff;border-color:#2563eb}.ly-cap{font-weight:700;font-size:13px;color:#334155;margin-bottom:4px}.ly-tb{border-collapse:collapse;font-size:13px;background:#fff}.ly-tb td,.ly-tb th{border:1px solid #cbd5e1;padding:3px 8px}
-.ly-help{font-size:13px;line-height:1.7;color:#334155;background:#f1f5f9;border-radius:8px;padding:8px 10px}</style>
+.ly-help{font-size:13px;line-height:1.7;color:#334155;background:#f1f5f9;border-radius:8px;padding:8px 10px}.adm-only{display:none}#adm-view .adm-only,.show-adm .adm-only{display:block}
+</style>
 </head>
 <body>
 
@@ -286,7 +287,7 @@
     <!-- 管理員後台 -->
     <div id="view-admin" class="card" style="display:none">
       <div class="no-print" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px">
-        <div><div class="quiz-title" style="gap:10px" id="adm-title">管理員後台 <span class="score-badge">登入後才看得到</span></div><div id="adm-who" style="font-size:14px;color:#334155;margin-top:4px"></div><div style="font-size:12px;color:#94a3b8;margin-top:2px">版本：2026-12-14l</div></div>
+        <div><div class="quiz-title" style="gap:10px" id="adm-title">管理員後台 <span class="score-badge">登入後才看得到</span></div><div id="adm-who" style="font-size:14px;color:#334155;margin-top:4px"></div><div style="font-size:12px;color:#94a3b8;margin-top:2px">版本：2026-12-14m</div></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn" onclick="adminTrial()">試做測驗</button><button class="btn btn-secondary" onclick="adminLogout()">登出</button></div>
       </div>
       <div class="adm-tabs no-print">
@@ -2364,15 +2365,21 @@
     function genLayerReal() {
       const R = LYREAL;
       const DEF = [['base', '鞋身', 1], ['strA', '鞋面飾條（上片）', 2], ['strB', '鞋面飾條（下片）', 2], ['yA', 'Y 形飾片（下片）', 3], ['yB', 'Y 形飾片（上片）', 3], ['eye', '眼套', 4], ['toe', '鞋頭片', 3], ['trap', '後套', 4], ['wing', '月形', 5]];
-      const keys = shuffled(['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I']);
+      const R0 = Math.random; Math.random = seededRand('ssb-lyreal-layout-v1');   // 代號、紙版區的擺放與角度都固定：每位應徵者看到的畫面一樣
+      try {
       const TINT = { base: '#f8fafc', strA: '#dbeafe', strB: '#dbeafe', yA: '#fef08a', yB: '#fef08a', eye: '#bbf7d0', toe: '#fbcfe8', trap: '#ddd6fe', wing: '#fed7aa' };
       const K = lyKey();
-      const items = DEF.map((d, i) => { const r = R[d[0]], k = K[d[0]]; return { id: d[0], key: keys[i], name: d[1], layer: d[2], c: k ? [k[0], k[1]] : r.c.slice(), trot: k ? k[2] : 0, loc: r.loc, img: r.img, io: r.io, fixed: !!r.fixed, under: [], notch: [], color: '#fff', tint: TINT[d[0]], tol: d[0] === 'toe' ? [8, 26, 6, 25] : d[0] === 'trap' ? [6, 20, 4, 20] : [4, 16, 4, 20] }; });
+      const FIXKEY = { base: 'A', toe: 'B', strA: 'C', strB: 'D', yB: 'E', yA: 'F', eye: 'G', trap: 'H', wing: 'I' };
+      const items = DEF.map((d, i) => { const r = R[d[0]], k = K[d[0]]; return { id: d[0], key: FIXKEY[d[0]], name: d[1], layer: d[2], c: k ? [k[0], k[1]] : r.c.slice(), trot: k ? k[2] : 0, loc: r.loc, img: r.img, io: r.io, fixed: !!r.fixed, under: [], notch: [], color: '#fff', tint: TINT[d[0]], tol: d[0] === 'toe' ? [8, 26, 6, 25] : d[0] === 'trap' ? [6, 20, 4, 20] : [4, 16, 4, 20] }; });
       for (let t = 0; t < 40; t++) {   // 紙版區的紙版先轉一個隨機角度；排不下就換一組
         items.forEach(it => { it.rot0 = it.fixed ? 0 : Math.round(Math.random() * 23 + 1) * 15; });
         LY.packFail = 0; lyPack(items, [{ x0: 12, x1: 990, y0: 496, y1: 1048 }]);
         if (!LY.packFail) break;
       }
+      return lyRealQ(items, R);
+      } finally { Math.random = R0; }
+    }
+    function lyRealQ(items, R) {
       return {
         layered: true, real: true, H: 1060, BW: 1000, n: 0, items: items, maxL: 4, prodImg: R._prod, title: '分層拼版（實際紙版）', correct: '',
         desc: '上方是做好的鞋子，下方是這雙鞋的實際紙版。請依照鞋子的結構，<b>由下往上</b>把紙版疊到左邊的鞋身上：紙版的邊緣對齊鞋身上的<b>結構線</b>，有<b>中心線</b>的紙版要對齊中心線，上層紙版要蓋住下層的<b>記號</b>。紙版不可能和結構線完全重合，對齊到最接近即可。',
@@ -2670,7 +2677,7 @@
         row('作答時間', lyMMSS(E.t), E.timeF, LY_W.time, LY_TIME.full / 60 + ' 分鐘內滿分，' + LY_TIME.zero / 60 + ' 分鐘以上 0 分，中間依比例', true) +
         '<tr style="background:#f1f5f9"><td colspan="5" style="text-align:right"><b>合計</b></td><td><b>' + Math.round(mx * E.tot) + '</b> / ' + mx + '</td></tr></table>' +
         '<div style="font-size:12px;color:#64748b;margin-top:4px">※ 每一項的得分＝滿分 × 得分率。重拼次數和作答時間是「表現好就拿分」：重拼越少、越快完成拿越多；但紙版沒有全部放上鞋身時，這兩項為 0 分。' + (E.all ? '' : '<b style="color:#b91c1c">本次未全部放上，這兩項不計分。</b>') + '</div>' +
-        (q.real ? '<div class="no-print" style="margin-top:6px"><button class="btn btn-secondary" style="padding:4px 10px;font-size:12px" data-ans="' + esc(JSON.stringify(E.P)) + '" onclick="lyKeyFromReport(this)">以這份作答設為標準答案</button></div>' : '');
+        (q.real ? '<div class="no-print adm-only" style="margin-top:6px"><button class="btn btn-secondary" style="padding:4px 10px;font-size:12px" data-ans="' + esc(JSON.stringify(E.P)) + '" onclick="lyKeyFromReport(this)">以這份作答設為標準答案</button></div>' : '');
       return tb + '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-start;margin-top:10px"><div><div class="ly-cap">成品圖</div><img class="rv-img" style="max-width:380px" src="' + lyProdImg(q) + '"></div><div><div class="ly-cap">各片位置準確度</div>' + lyTable(q, E) + '</div></div>' +
         '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px"><div style="flex:1 1 45%"><div class="ly-cap" style="font-size:15px;color:#1d4ed8">📝 應徵者作答</div><img class="rv-img" style="width:100%" src="' + mine + '"></div><div style="flex:1 1 45%"><div class="ly-cap" style="font-size:15px;color:#166534">✅ 正確答案</div><img class="rv-img" style="width:100%" src="' + ans + '"></div></div>';
     }
@@ -4127,7 +4134,7 @@ function fixedPack(ids, seed) {   // 題號＋亂數種子＋文字題內容
 }
 function planLen(c) { if (c.paper && c.paper.fixed && c.paper.fixed.ids) return c.paper.fixed.ids.length; try { return planFromCfg(c).length; } catch (e) { return c.n3 + c.easy + c.mid + c.hard; } }
 function snapPaper(p) {
-  const o = { pid: p.pid, name: p.name, title: p.title || '', base: p.base || paperBase(p), types: (p.types || []).slice(), w: Object.assign({}, p.w || {}), cnt: Object.assign({}, p.cnt || {}), coreShare: p.coreShare || 0, excl: (p.excl || []).slice(), n3: p.n3, d3: p.d3, easy: p.easy, mid: p.mid, hard: p.hard, min: p.min, names: !!p.names, mode: p.mode === 'fixed' ? 'fixed' : 'random' };
+  const o = { pid: p.pid, name: p.name, title: p.title || '', base: p.base || paperBase(p), types: (p.types || []).slice(), w: Object.assign({}, p.w || {}), cnt: Object.assign({}, p.cnt || {}), coreShare: p.coreShare || 0, excl: (p.excl || []).slice(), n3: p.n3, d3: p.d3, easy: p.easy, mid: p.mid, hard: p.hard, min: p.min, names: !!p.names, only: !!p.only, showReview: !!p.showReview, mode: p.mode === 'fixed' ? 'fixed' : 'random' };
   if (o.mode === 'fixed' && p.fixed && p.fixed.ids) {   // 固定題目：把題號、亂數種子，以及文字題的內容一起放進邀請碼，應徵者端就能拿到同一份題目
     o.fixed = fixedPack(p.fixed.ids, p.fixed.seed);
   }
@@ -4169,25 +4176,30 @@ function pEdit(pid, copy) {
   box.innerHTML = '<div class="quiz-title" style="font-size:17px;margin:0 0 10px">' + (p.pid ? '編輯試卷：' + esc(p.name) : '新增試卷') + '</div>' +
     '<div class="gi-grid"><div><label>試卷類別 <span style="color:#dc2626">*</span></label><input type="text" id="pe-name" value="' + esc(p.name) + '" placeholder="例如：開發部門、幕僚單位、品管" oninput="peUpdate()"></div>' +
     '<div><label>報告標題</label><input type="text" id="pe-title" value="' + esc(p.title || '') + '" placeholder="留空＝「試卷類別＋能力測驗」"></div></div>' +
-    '<div class="pe-sec">題型範圍（勾選這份試卷要出的題型）</div><div class="pe-grp-t">文字題</div><div class="pe-tys">' + txt + '</div><div class="pe-grp-t">圖形空間題</div><div class="pe-tys">' + gfx + '</div><div class="pe-grp-t">自訂題型</div><div class="pe-tys">' + cus + '</div>' +
+    '<div class="pe-sec">試卷用途</div>' +
+    '<label style="display:flex;gap:6px;align-items:flex-start;margin:4px 0;font-size:14px"><input type="checkbox" id="pe-only"' + (p.only ? ' checked' : '') + ' onchange="peOnly(this.checked)"> <span><b>只考「分層拼版」一題</b>（培訓用）：不用勾選其他題型，試卷只有這一題。</span></label>' +
+    '<label style="display:flex;gap:6px;align-items:flex-start;margin:4px 0 10px;font-size:14px"><input type="checkbox" id="pe-rev"' + (p.showReview ? ' checked' : '') + ' onchange="peUpdate()"> <span><b>交卷後直接顯示成績與解析</b>（培訓用）：作答者交卷後馬上看到自己的分數、正確答案和解析。<small style="color:#b91c1c">招募應徵者請不要勾選。</small></span></label>' +
+    '<div id="pe-normal"><div class="pe-sec">題型範圍（勾選這份試卷要出的題型）</div><div class="pe-grp-t">文字題</div><div class="pe-tys">' + txt + '</div><div class="pe-grp-t">圖形空間題</div><div class="pe-tys">' + gfx + '</div><div class="pe-grp-t">自訂題型</div><div class="pe-tys">' + cus + '</div>' +
     '<div style="font-size:13px;color:#475569;margin:8px 0">「出題數」選幾題，這個題型就固定出幾題；選「自動」的題型，會用下面的難易度題數補滿。</div>' +
     '<label style="display:flex;gap:6px;align-items:center;margin:10px 0;font-size:14px"><input type="checkbox" id="pe-core"' + (p.coreShare ? ' checked' : '') + ' onchange="peUpdate()"> 文字題優先：「自動」的題目中，每種難度約 7 成出文字題</label>' +
+    '</div>' +
     '<div class="pe-sec">題數、難易度與時間</div><div class="gi-grid">' +
-    '<div><label>第一大題：分層拼版（0＝不出，1 以上＝出 1 題）</label><input type="number" id="pe-n3" min="0" max="2" value="' + (p.n3 | 0) + '" oninput="peUpdate()"></div>' +
-    '<div><label>3D 題難度</label><select id="pe-d3" onchange="peUpdate()">' + D3_TXT.map((t, i) => '<option value="' + i + '"' + ((p.d3 | 0) === i ? ' selected' : '') + '>' + t + '</option>').join('') + '</select></div>' +
-    '<div><label>簡單題數</label><input type="number" id="pe-e" min="0" max="35" value="' + (p.easy | 0) + '" oninput="peUpdate()"><div class="gi-av" id="pe-av-e"></div></div>' +
-    '<div><label>中等題數</label><input type="number" id="pe-m" min="0" max="35" value="' + (p.mid | 0) + '" oninput="peUpdate()"><div class="gi-av" id="pe-av-m"></div></div>' +
-    '<div><label>困難題數</label><input type="number" id="pe-h" min="0" max="35" value="' + (p.hard | 0) + '" oninput="peUpdate()"><div class="gi-av" id="pe-av-h"></div></div>' +
+    '<div class="pe-hide-only"><label>第一大題：分層拼版（0＝不出，1 以上＝出 1 題）</label><input type="number" id="pe-n3" min="0" max="2" value="' + (p.n3 | 0) + '" oninput="peUpdate()"></div>' +
+    '<div class="pe-hide-only"><label>分層拼版難度（實際紙版題不分難度）</label><select id="pe-d3" onchange="peUpdate()">' + D3_TXT.map((t, i) => '<option value="' + i + '"' + ((p.d3 | 0) === i ? ' selected' : '') + '>' + t + '</option>').join('') + '</select></div>' +
+    '<div class="pe-hide-only"><label>簡單題數</label><input type="number" id="pe-e" min="0" max="35" value="' + (p.easy | 0) + '" oninput="peUpdate()"><div class="gi-av" id="pe-av-e"></div></div>' +
+    '<div class="pe-hide-only"><label>中等題數</label><input type="number" id="pe-m" min="0" max="35" value="' + (p.mid | 0) + '" oninput="peUpdate()"><div class="gi-av" id="pe-av-m"></div></div>' +
+    '<div class="pe-hide-only"><label>困難題數</label><input type="number" id="pe-h" min="0" max="35" value="' + (p.hard | 0) + '" oninput="peUpdate()"><div class="gi-av" id="pe-av-h"></div></div>' +
     '<div><label>作答時間（分鐘）</label><input type="number" id="pe-min" min="1" max="600" value="' + (p.min || '') + '" oninput="window._peMinTouched=true;peUpdate()"><div class="gi-av">會依題數自動建議，可自行修改</div></div></div>' +
-    '<div class="pe-sec">出題方式</div>' +
+    '<div class="pe-hide-only"><div class="pe-sec">出題方式</div>' +
     '<label style="display:flex;gap:6px;align-items:flex-start;margin:4px 0;font-size:14px"><input type="radio" name="pe-mode" value="random"' + (p.mode !== 'fixed' ? ' checked' : '') + ' onchange="peUpdate()"> <span><b>每次隨機抽題</b>：每位應徵者抽到的題目不同。</span></label>' +
     '<label style="display:flex;gap:6px;align-items:flex-start;margin:4px 0;font-size:14px"><input type="radio" name="pe-mode" value="fixed"' + (p.mode === 'fixed' ? ' checked' : '') + ' onchange="peUpdate()"> <span><b>固定題目</b>：這份試卷的每位應徵者都做<b>完全相同</b>的題目（圖形、選項順序也相同），方便互相比較程度。</span></label>' +
     '<div id="pe-fixed" style="margin:6px 0 4px"></div>' +
-    '<div class="pe-sec">3D 紙樣題</div>' +
+    '</div><div style="display:none"><div class="pe-sec">3D 紙樣題</div>' +
     '<label style="display:flex;gap:6px;align-items:flex-start;margin:4px 0;font-size:14px"><input type="checkbox" id="pe-names"' + (p.names ? ' checked' : '') + ' onchange="peUpdate()"> <span>紙樣上顯示名稱（例如「側片（左）」）。<small style="color:#64748b">不勾選＝紙樣上沒有任何文字，只能看形狀判斷，較接近實務（預設）。</small></span></label>' +
+    '</div>' +
     '<div id="pe-sum" style="font-size:14px;margin:6px 0 12px"></div><div id="pe-err" style="color:#dc2626;font-size:13px;font-weight:600;margin-bottom:6px"></div>' +
     '<button class="btn" onclick="pSave()">儲存試卷</button> <button class="btn btn-secondary" onclick="pTrial()">用這個設定試做</button> <button class="btn btn-secondary" onclick="pClose()">取消</button>';
-  peUpdate(); box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  peOnly(!!p.only, true); box.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 function peRead() {
   const p = window._pe, g = id => document.getElementById(id), n = id => Math.max(0, parseInt(g(id).value, 10) || 0);
@@ -4196,8 +4208,16 @@ function peRead() {
   const cnt = {}; document.querySelectorAll('#pp-edit select[data-c]').forEach(s => { const k = s.getAttribute('data-c'), on = document.querySelector('#pp-edit input[data-k="' + k + '"]'); if (s.value && on && on.checked) cnt[k] = +s.value; });
   const md = document.querySelector('#pp-edit input[name=pe-mode]:checked');
   const o = Object.assign({}, p, { mode: md && md.value === 'fixed' ? 'fixed' : 'random', names: !!(g('pe-names') && g('pe-names').checked), fixed: p.fixed || null, name: g('pe-name').value.trim(), title: g('pe-title').value.trim(), types: types, w: w, cnt: cnt, coreShare: g('pe-core').checked ? 0.7 : 0, n3: Math.min(2, n('pe-n3')), d3: parseInt(g('pe-d3').value, 10) || 0, easy: Math.min(35, n('pe-e')), mid: Math.min(35, n('pe-m')), hard: Math.min(35, n('pe-h')) });
+  o.only = !!(g('pe-only') && g('pe-only').checked); o.showReview = !!(g('pe-rev') && g('pe-rev').checked);
+  if (o.only) { o.n3 = 1; o.easy = 0; o.mid = 0; o.hard = 0; o.types = []; o.cnt = {}; }
   o.min = window._peMinTouched ? Math.max(1, Math.min(600, n('pe-min') || 45)) : sugMin(o);
   return o;
+}
+function peOnly(on, init) {   // 只考分層拼版：隱藏其他題型與題數設定
+  const nb = document.getElementById('pe-normal'); if (nb) nb.style.display = on ? 'none' : '';
+  document.querySelectorAll('#pp-edit .pe-hide-only').forEach(e => { e.style.display = on ? 'none' : ''; });
+  if (on) { const g = id => document.getElementById(id); if (g('pe-n3')) g('pe-n3').value = 1; ['pe-e', 'pe-m', 'pe-h'].forEach(id => { if (g(id)) g(id).value = 0; }); document.querySelectorAll('#pp-edit input[data-k]').forEach(i => { i.checked = false; i.parentNode.classList.remove('on'); }); document.querySelectorAll('#pp-edit select[data-c]').forEach(x => { x.value = ''; }); if (!window._peMinTouched && g('pe-min')) g('pe-min').value = 20; window._peMinTouched = true; }
+  peUpdate();
 }
 function peCnt(sel) {   // 選了題數就自動勾選這個題型
   const k = sel.getAttribute('data-c'), cb = document.querySelector('#pp-edit input[data-k="' + k + '"]');
@@ -4210,6 +4230,7 @@ function peUpdate() {
   ['e', 'm', 'h'].forEach((k, i) => { const d = ['easy', 'mid', 'hard'][i], el = document.getElementById('pe-av-' + k); el.textContent = '題庫有 ' + pc[d] + ' 題'; el.style.color = o[d] > pc[d] ? '#dc2626' : '#64748b'; });
   const tot = paperTotal(o);
   peFixedShow(o);
+  if (o.only) { document.getElementById('pe-sum').innerHTML = '這份試卷只有「分層拼版（實際紙版）」<b>1</b> 題，作答時間 <b>' + o.min + '</b> 分鐘' + (o.showReview ? '，交卷後直接顯示成績與解析。' : '。'); return; }
   document.getElementById('pe-sum').innerHTML = '這份試卷每次會出 <b>' + tot + '</b> 題（' + (o.mode === 'fixed' ? '固定題目，每位應徵者都一樣' : '從勾選的 ' + o.types.length + ' 種題型隨機抽題') + '），作答時間 <b>' + o.min + '</b> 分鐘' + (['easy', 'mid', 'hard'].some(d => o[d] > pc[d]) ? '　<span style="color:#dc2626">紅字的難度題庫不夠，會以題庫現有題數為上限。</span>' : '');
 }
 function peSig(o) { return JSON.stringify([o.n3 | 0, o.d3 | 0, o.easy | 0, o.mid | 0, o.hard | 0, (o.types || []).map(String).sort(), o.w || {}, o.coreShare || 0, o.cnt || {}]); }
@@ -5321,8 +5342,9 @@ function sendRecord(rec) {
       document.getElementById('qnav').style.display = 'none';
       document.getElementById('main-container').classList.remove('wide');
       for (let i = 1; i <= TOTAL_Q; i++) { const v = document.getElementById('view-step-' + i); if (v) v.style.display = 'none'; }
-      if ((state.isAdmin || CONFIG.CANDIDATE_SEES_REPORT) && document.getElementById('view-finish')) {
-        document.getElementById('report-body').innerHTML = state.reportHtml;
+      const trainRev = !!(state.runOpts && state.runOpts.paper && state.runOpts.paper.showReview);   // 培訓用試卷：交卷後直接看解析
+      if ((state.isAdmin || CONFIG.CANDIDATE_SEES_REPORT || trainRev) && document.getElementById('view-finish')) {
+        document.getElementById('report-body').innerHTML = state.reportHtml; document.getElementById('report-body').classList.toggle('show-adm', !!state.isAdmin);
         document.getElementById('view-finish').style.display = 'block';
         document.getElementById('btn-back-admin').style.display = state.isAdmin ? 'inline-block' : 'none';
       } else {
