@@ -286,7 +286,7 @@
     <!-- 管理員後台 -->
     <div id="view-admin" class="card" style="display:none">
       <div class="no-print" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px">
-        <div><div class="quiz-title" style="gap:10px" id="adm-title">管理員後台 <span class="score-badge">登入後才看得到</span></div><div id="adm-who" style="font-size:14px;color:#334155;margin-top:4px"></div><div style="font-size:12px;color:#94a3b8;margin-top:2px">版本：2026-12-14b</div></div>
+        <div><div class="quiz-title" style="gap:10px" id="adm-title">管理員後台 <span class="score-badge">登入後才看得到</span></div><div id="adm-who" style="font-size:14px;color:#334155;margin-top:4px"></div><div style="font-size:12px;color:#94a3b8;margin-top:2px">版本：2026-12-14c</div></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn" onclick="adminTrial()">試做測驗</button><button class="btn btn-secondary" onclick="adminLogout()">登出</button></div>
       </div>
       <div class="adm-tabs no-print">
@@ -2332,16 +2332,16 @@
       const R = LYREAL;
       const DEF = [['base', '鞋身', 1], ['strA', '鞋面飾條（上片）', 2], ['strB', '鞋面飾條（下片）', 2], ['yA', 'Y 形飾片（下片）', 3], ['yB', 'Y 形飾片（上片）', 3], ['eye', '眼片', 4], ['toe', '鞋頭片', 3], ['trap', '後套', 1], ['wing', '後跟片', 2]];
       const keys = shuffled(['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I']);
-      const items = DEF.map((d, i) => { const r = R[d[0]]; return { id: d[0], key: keys[i], name: d[1], layer: d[2], c: r.c.slice(), loc: r.loc, img: r.img, io: r.io, fixed: !!r.fixed, under: [], notch: [], color: '#fff', tol: d[0] === 'toe' ? [8, 26, 6, 25] : d[0] === 'trap' ? [5, 18, 3, 15] : [4, 16, 4, 20] }; });
+      const items = DEF.map((d, i) => { const r = R[d[0]]; return { id: d[0], key: keys[i], name: d[1], layer: d[2], c: r.c.slice(), loc: r.loc, img: r.img, io: r.io, fixed: !!r.fixed, under: [], notch: [], color: '#fff', tol: d[0] === 'toe' ? [8, 26, 6, 25] : [4, 16, 4, 20], free: d[0] === 'trap', rel: d[0] === 'wing' ? 'trap' : null }; });   // 後套放哪都可以；後跟片看相對後套的位置
       for (let t = 0; t < 40; t++) {   // 紙版區的紙版先轉一個隨機角度；排不下就換一組
         items.forEach(it => { it.rot0 = it.fixed ? 0 : Math.round(Math.random() * 23 + 1) * 15; });
         LY.packFail = 0; lyPack(items, [{ x0: 660, x1: 990, y0: 12, y1: 1048 }, { x0: 456, x1: 650, y0: 480, y1: 1048 }, { x0: 12, x1: 450, y0: 720, y1: 1048 }]);
         if (!LY.packFail) break;
       }
       return {
-        layered: true, real: true, H: 1060, n: 0, items: items, maxL: 4, prodImg: R._prod, guide: R._guide, title: '分層拼版（實際紙版）', correct: '', cap2: '後跟：先放後套（中心線對齊虛線、上緣對齊 ▼），再疊後跟片',
-        desc: '上方是做好的鞋子，下方是這雙鞋的實際紙版。請依照鞋子的結構，<b>由下往上</b>把紙版疊到左邊的鞋身上：紙版的邊緣對齊鞋身上的<b>結構線</b>，有<b>中心線</b>的紙版要對齊中心線。後套和後跟片疊在左下的後跟區。紙版不可能和結構線完全重合，對齊到最接近即可。',
-        explain: () => '<b class="k">解析：</b>鞋身（第 1 層）上畫了鞋面飾條、Y 形飾片、眼片、鞋頭片的結構線；鞋面飾條上又畫了 Y 形飾片和眼片的結構線，Y 形飾片上畫了眼片的結構線，所以由下往上是：鞋身 → 鞋面飾條 → Y 形飾片／鞋頭片 → 眼片。後跟區由下往上是：後套 → 後跟片（後套上緣的兩段小弧線就是後跟片的位置）。<br><b class="k">解題技巧：</b>先看哪片紙版上畫著別片的外形線，被畫的那片就在上面；對位時先對中心線，再讓紙版的邊貼著下層的結構線，最後用旋轉微調角度。'
+        layered: true, real: true, H: 1060, n: 0, items: items, maxL: 4, prodImg: R._prod, title: '分層拼版（實際紙版）', correct: '', cap2: '後跟區',
+        desc: '上方是做好的鞋子，下方是這雙鞋的實際紙版。請依照鞋子的結構，<b>由下往上</b>把紙版疊到左邊的鞋身上：紙版的邊緣對齊鞋身上的<b>結構線</b>，有<b>中心線</b>的紙版要對齊中心線。後套和後跟片放在左下的後跟區。紙版不可能和結構線完全重合，對齊到最接近即可。',
+        explain: () => '<b class="k">解析：</b>鞋身（第 1 層）上畫了鞋面飾條、Y 形飾片、眼片、鞋頭片的結構線；鞋面飾條上又畫了 Y 形飾片和眼片的結構線，Y 形飾片上畫了眼片的結構線，所以由下往上是：鞋身 → 鞋面飾條 → Y 形飾片／鞋頭片 → 眼片。後跟區由下往上是：後套 → 後跟片，後跟片的中心線要對齊後套的中心線，底部對齊後套上緣的兩段小弧線（後套放在哪裡不計分，只看後跟片有沒有對準後套）。<br><b class="k">解題技巧：</b>先看哪片紙版上畫著別片的外形線，被畫的那片就在上面；對位時先對中心線，再讓紙版的邊貼著下層的結構線，最後用旋轉微調角度。'
       };
     }
     function lyOrderTxt(items) {
@@ -2549,15 +2549,24 @@
     function lyEval(n, a, sec) {
       const g = LYG[n], q = g.q; let A = {}; try { A = JSON.parse(a || '{}'); } catch (e) {}
       const P = A.P || {}, pc = q.items.filter(x => !x.fixed), pp = k => { const v = P[k]; return v ? { x: v[0], y: v[1], rot: v[2], z: v[3] || 0 } : null; };
-      const acc = {}; pc.forEach(x => { const p = pp(x.id); acc[x.id] = p && lyOnBoard(q, p) ? lyAcc(x, p) : 0; });
-      const posF = pc.reduce((s, x) => s + acc[x.id], 0) / pc.length, good = pc.filter(x => acc[x.id] >= 0.6).length;
+      const acc = {}; pc.forEach(x => {
+        const p = pp(x.id); if (!p || !lyOnBoard(q, p)) { acc[x.id] = 0; return; }
+        if (x.free) { acc[x.id] = 1; return; }
+        if (x.rel) {   // 換算成「相對底下那片」的位置再比
+          const b = q.items.find(o => o.id === x.rel), bp = pp(b.id); if (!bp || !lyOnBoard(q, bp)) { acc[x.id] = 0; return; }
+          const v = lyRotP([[p.x - bp.x, p.y - bp.y]], -bp.rot)[0];
+          acc[x.id] = lyAcc(x, { x: b.c[0] + v[0], y: b.c[1] + v[1], rot: p.rot - bp.rot }); return;
+        }
+        acc[x.id] = lyAcc(x, p);
+      });
+      const sc = pc.filter(x => !x.free), posF = sc.reduce((s, x) => s + acc[x.id], 0) / sc.length, good = sc.filter(x => acc[x.id] >= 0.6).length;
       const pairs = lyPairs(q).filter(pr => acc[pr[0]] > 0.3 && acc[pr[1]] > 0.3), oOk = pairs.filter(pr => pp(pr[0]).z < pp(pr[1]).z).length;
       const orderF = pairs.length ? oOk / pairs.length : 0;
       const rp = (A.rp || 0) + (A.rs || 0), retryF = rp <= LY_RETRY.free ? 1 : rp >= LY_RETRY.zero ? 0 : 1 - (rp - LY_RETRY.free) / (LY_RETRY.zero - LY_RETRY.free);
       const t = sec == null ? lyQTime(n) : sec, timeF = t <= LY_TIME.full ? 1 : t >= LY_TIME.zero ? 0 : 1 - (t - LY_TIME.full) / (LY_TIME.zero - LY_TIME.full);
       // 重拼與時間的分數乘上位置準確度：沒拼好就不會因為「很快」或「沒重拼」拿分
       const tot = (LY_W.pos * posF + LY_W.order * orderF * posF + LY_W.retry * retryF * posF + LY_W.time * timeF * posF) / 100;
-      return { acc: acc, posF: posF, good: good, n: pc.length, pairs: pairs.length, oOk: oOk, orderF: orderF, rp: A.rp || 0, rs: A.rs || 0, fine: A.f || 0, rot: A.r || 0, t: t, retryF: retryF, timeF: timeF, tot: tot, P: P };
+      return { acc: acc, posF: posF, good: good, n: sc.length, pairs: pairs.length, oOk: oOk, orderF: orderF, rp: A.rp || 0, rs: A.rs || 0, fine: A.f || 0, rot: A.r || 0, t: t, retryF: retryF, timeF: timeF, tot: tot, P: P };
     }
     const lyMMSS = s => Math.floor(s / 60) + ' 分 ' + String(s % 60).padStart(2, '0') + ' 秒';
     function lyResult(info) {
@@ -2573,7 +2582,7 @@
     function lyAnswerSt(q) { const st = lyState(q); q.items.forEach(it => { st.L[it.id] = it.layer; st.P[it.id] = { x: it.c[0], y: it.c[1], rot: 0 }; }); return st; }
     function lyProdImg(q) { const cv = document.createElement('canvas'); cv.width = 620; cv.height = 300; lyDrawProduct(cv.getContext('2d'), q, 620, 300); return toJpg(cv, 0.8, 0.85); }
     function lyTable(q, E) {
-      return '<table class="ly-tb"><tr><th>紙版</th><th>部位</th><th>層</th>' + (E ? '<th>位置準確度</th>' : '') + '</tr>' + q.items.slice().sort((a, b) => a.layer - b.layer || (a.key < b.key ? -1 : 1)).map(it => { const v = E && !it.fixed ? Math.round(E.acc[it.id] * 100) : null; return '<tr><td>(' + it.key + ')</td><td>' + it.name + '</td><td>第 ' + it.layer + ' 層</td>' + (E ? '<td style="font-weight:700;color:' + (v == null ? '#64748b' : v >= 60 ? '#166534' : '#b91c1c') + '">' + (v == null ? '底版' : v + '%') + '</td>' : '') + '</tr>'; }).join('') + '</table>';
+      return '<table class="ly-tb"><tr><th>紙版</th><th>部位</th><th>層</th>' + (E ? '<th>位置準確度</th>' : '') + '</tr>' + q.items.slice().sort((a, b) => a.layer - b.layer || (a.key < b.key ? -1 : 1)).map(it => { const v = E && !it.fixed && !it.free ? Math.round(E.acc[it.id] * 100) : null; return '<tr><td>(' + it.key + ')</td><td>' + it.name + '</td><td>第 ' + it.layer + ' 層</td>' + (E ? '<td style="font-weight:700;color:' + (v == null ? '#64748b' : v >= 60 ? '#166534' : '#b91c1c') + '">' + (v == null ? (it.free ? (E.acc[it.id] ? '已放（不計位置）' : '未放') : '底版') : v + '%') + '</td>' : '') + '</tr>'; }).join('') + '</table>';
     }
     function lyRule() { return `計分方式：位置準確 ${LY_W.pos}%、疊放順序 ${LY_W.order}%、重拼次數 ${LY_W.retry}%、作答時間 ${LY_W.time}%。位置誤差在容許範圍內給滿分、超出逐漸扣分；重拼 ${LY_RETRY.free} 次內不扣、${LY_RETRY.zero} 次以上 0 分；${LY_TIME.full / 60} 分鐘內滿分、${LY_TIME.zero / 60} 分鐘以上 0 分。順序、重拼、時間三項會乘上位置準確度。`; }
     function lyPreviewHtml(q) {
