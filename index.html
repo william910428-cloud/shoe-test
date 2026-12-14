@@ -286,7 +286,7 @@
     <!-- 管理員後台 -->
     <div id="view-admin" class="card" style="display:none">
       <div class="no-print" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px">
-        <div><div class="quiz-title" style="gap:10px" id="adm-title">管理員後台 <span class="score-badge">登入後才看得到</span></div><div id="adm-who" style="font-size:14px;color:#334155;margin-top:4px"></div><div style="font-size:12px;color:#94a3b8;margin-top:2px">版本：2026-12-14e</div></div>
+        <div><div class="quiz-title" style="gap:10px" id="adm-title">管理員後台 <span class="score-badge">登入後才看得到</span></div><div id="adm-who" style="font-size:14px;color:#334155;margin-top:4px"></div><div style="font-size:12px;color:#94a3b8;margin-top:2px">版本：2026-12-14f</div></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn" onclick="adminTrial()">試做測驗</button><button class="btn btn-secondary" onclick="adminLogout()">登出</button></div>
       </div>
       <div class="adm-tabs no-print">
@@ -2454,7 +2454,7 @@
         </div>
         <div class="ly-top"><div class="ly-prod"><div class="ly-cap">成品圖</div><canvas id="ly-prod-${q.n}" width="620" height="300"></canvas></div>
         <div class="ly-sels"><div class="ly-cap">操作方式</div><div class="ly-help">・<b>拖曳</b>紙版移動位置<br>・點一下紙版選取，拖曳上方的 <b>⟳ 圓點</b>可任意旋轉，或用下面的按鈕微調角度<br>・後放上去的紙版會疊在上面，請照<b>由下往上</b>的順序拼<br>・紙版不可能和結構線完全重合，<b>對齊到最接近</b>即可<br>・計分：位置準確度、疊放順序、重拼次數、作答時間</div></div></div>
-        <div class="ly-cap" style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center">選取的紙版：${bt('↺ 15°', -15)}${bt('↺ 1°', -1)}${bt('↻ 1°', 1)}${bt('↻ 15°', 15)}<button class="btn btn-secondary" style="padding:4px 10px;font-size:13px" onclick="lyReset(${q.n})">全部放回紙版區</button><span id="ly-msg-${q.n}" style="font-size:13px;color:#475569"></span></div>
+        <div class="ly-cap" style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center">選取的紙版：${bt('↺ 15°', -15)}${bt('↺ 1°', -1)}${bt('↻ 1°', 1)}${bt('↻ 15°', 15)}<button class="btn btn-secondary" style="padding:4px 10px;font-size:13px" onclick="lyReset(${q.n})">全部放回紙版區</button></div>
         <canvas id="ly-cv-${q.n}" width="${LY.W}" height="${q.H || LY.H}" style="width:100%;height:auto;border:1.5px solid #cbd5e1;border-radius:8px;background:#f8fafc;touch-action:none;cursor:grab"></canvas>
         <div class="actions-bar">${prev}${nextBtn}</div>
       </div>`;
@@ -2464,7 +2464,6 @@
       g.q.items.forEach(it => { if (it.fixed) return; const p = g.st.P[it.id]; if (p.x !== it.x0 || p.y !== it.y0 || p.rot !== it.rot0) P[it.id] = [Math.round(p.x * 10) / 10, Math.round(p.y * 10) / 10, Math.round(p.rot * 10) / 10, g.st.z[it.id] || 0]; });
       if (!Object.keys(P).length && !g.st.rp && !g.st.reset) delete state.answers['Q' + n];
       else state.answers['Q' + n] = JSON.stringify({ P: P, rp: g.st.rp, f: g.st.fine, r: g.st.rot, rs: g.st.reset });
-      const m = document.getElementById('ly-msg-' + n); if (m) m.textContent = '已放上 ' + g.q.items.filter(it => !it.fixed && lyOnBoard(g.q, g.st.P[it.id])).length + ' 片　重拼 ' + g.st.rp + ' 次';
       updateNav();
     }
     function lyTurn(n, d) { const g = LYG[n]; if (state.finished || g.st.sel < 0) return; const p = g.st.P[g.q.items[g.st.sel].id]; p.rot = ((p.rot + d) % 360 + 360) % 360; g.st.rot++; lyDraw(n); lySave(n); }
