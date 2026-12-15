@@ -287,7 +287,7 @@
     <!-- 管理員後台 -->
     <div id="view-admin" class="card" style="display:none">
       <div class="no-print" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px">
-        <div><div class="quiz-title" style="gap:10px" id="adm-title">管理員後台 <span class="score-badge">登入後才看得到</span></div><div id="adm-who" style="font-size:14px;color:#334155;margin-top:4px"></div><div style="font-size:12px;color:#94a3b8;margin-top:2px">版本：2026-12-14r</div></div>
+        <div><div class="quiz-title" style="gap:10px" id="adm-title">管理員後台 <span class="score-badge">登入後才看得到</span></div><div id="adm-who" style="font-size:14px;color:#334155;margin-top:4px"></div><div style="font-size:12px;color:#94a3b8;margin-top:2px">版本：2026-12-15a</div></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn" onclick="adminTrial()">試做測驗</button><button class="btn btn-secondary" onclick="adminLogout()">登出</button></div>
       </div>
       <div class="adm-tabs no-print">
@@ -2391,7 +2391,7 @@
     function lyRealQ(items, R) {
       return {
         layered: true, real: true, H: 1060, BW: 1000, n: 0, items: items, maxL: 4, prodImg: R._prod, title: '分層拼版（實際紙版）', correct: '',
-        desc: '上方是做好的鞋子，下方是這雙鞋的實際紙版。請依照鞋子的結構，<b>由下往上</b>把紙版疊到左邊的鞋身上：紙版的邊緣對齊鞋身上的<b>結構線</b>，有<b>中心線</b>的紙版要對齊中心線，上層紙版要蓋住下層的<b>記號</b>。紙版不可能和結構線完全重合，對齊到最接近即可。',
+        desc: '請依照鞋子的結構，將「<b>分片區</b>」的紙版移至「<b>鞋面</b>」進行拼版作業。',
         explain: () => '<b class="k">解析：</b>鞋身（第 1 層）上畫了鞋面飾條、Y 形飾片、眼套、鞋頭片的結構線；鞋面飾條上又畫了 Y 形飾片和眼套的結構線，Y 形飾片上畫了眼套的結構線，所以由下往上是：鞋身 → 鞋面飾條 → Y 形飾片／鞋頭片 → 眼套。後套壓在 Y 形飾片的後端上，中心線（後中縫）對齊鞋身的後跟邊；月形疊在後套上，中心線對齊後套中心線，並把後套上緣的弧線記號蓋住。<br><b class="k">解題技巧：</b>先看哪片紙版上畫著別片的外形線，被畫的那片就在上面；對位時先對中心線，再讓紙版的邊貼著下層的結構線，最後用旋轉微調角度。'
       };
     }
@@ -2415,15 +2415,30 @@
       items.forEach(x => { if (x.fixed) { x.x0 = x.c[0]; x.y0 = x.c[1]; } });
     }
     // ---------- 畫圖 ----------
+    const LY_TC = {};
+    function lyTintImg(it) {   // 紙版圖上色：只上在紙版本身（依圖的透明度），不超出紙版外形
+      const im = lyImgObj(it.img); if (!(im.complete && im.naturalWidth)) return null;
+      if (!it.tint) return im;
+      const k = it.id + '|' + it.tint; if (LY_TC[k]) return LY_TC[k];
+      const cv = document.createElement('canvas'); cv.width = im.naturalWidth; cv.height = im.naturalHeight; const x = cv.getContext('2d');
+      x.drawImage(im, 0, 0); x.globalCompositeOperation = 'multiply'; x.fillStyle = it.tint; x.fillRect(0, 0, cv.width, cv.height);
+      x.globalCompositeOperation = 'destination-in'; x.drawImage(im, 0, 0);
+      return (LY_TC[k] = cv);
+    }
     function lyPath(c, P, S) { c.beginPath(); P.forEach((p, i) => i ? c.lineTo(p[0] * S, p[1] * S) : c.moveTo(p[0] * S, p[1] * S)); c.closePath(); }
     function lyDrawPiece(c, q, it, st, opt) {
       const S = LY.S;
       c.save(); c.translate(LY.OX + st.x * S, LY.OY + st.y * S); c.rotate(st.rot * Math.PI / 180);
-      if (opt.shadow) { c.save(); c.translate(3, 4); lyPath(c, it.loc, S); c.fillStyle = 'rgba(15,23,42,0.18)'; c.fill(); c.restore(); }
-      if (it.img) {   // 實際紙版：直接畫紙版圖（結構線、中心線、記號都在圖上）
-        const im = lyImgObj(it.img); if (im.complete && im.naturalWidth) c.drawImage(im, it.io[0] * S, it.io[1] * S, it.io[2] * S, it.io[3] * S);
-        if (it.tint) { c.save(); lyPath(c, it.loc, S); c.clip(); c.globalCompositeOperation = 'multiply'; c.fillStyle = it.tint; c.fillRect(-2000, -2000, 4000, 4000); c.restore(); }
-        if (opt.sel) { lyPath(c, it.loc, S); c.lineWidth = 3; c.strokeStyle = '#2563eb'; c.stroke(); }
+      if (opt.shadow && !it.img) { c.save(); c.translate(3, 4); lyPath(c, it.loc, S); c.fillStyle = 'rgba(15,23,42,0.18)'; c.fill(); c.restore(); }
+      if (it.img) {   // 實際紙版：直接畫紙版圖（結構線、中心線、記號都在圖上）；陰影和選取光暈都沿著紙版圖本身的外形（弧線不會變直線）
+        const im = lyTintImg(it);
+        if (im) {
+          c.save();
+          if (opt.sel) { c.shadowColor = 'rgba(37,99,235,0.85)'; c.shadowBlur = 14; }
+          else if (opt.shadow) { c.shadowColor = 'rgba(15,23,42,0.22)'; c.shadowBlur = 4; c.shadowOffsetX = 3; c.shadowOffsetY = 4; }
+          c.drawImage(im, it.io[0] * S, it.io[1] * S, it.io[2] * S, it.io[3] * S);
+          c.restore();
+        }
         c.restore();
         if (opt.badge) { const bb = lyBox(lyRotP(it.loc, st.rot)), X = LY.OX + (st.x + bb[0]) * S + 2, Y = LY.OY + (st.y + bb[1]) * S + 2; c.fillStyle = 'rgba(30,64,175,0.92)'; c.beginPath(); c.roundRect(X - 2, Y - 2, opt.badge.length > 1 ? 58 : 22, 20, 5); c.fill(); c.fillStyle = '#fff'; c.font = 'bold 13px sans-serif'; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillText(opt.badge, X + 3, Y + 8); }
         return;
@@ -2484,7 +2499,7 @@
       opt = opt || {};
       const HH = q.H || LY.H; c.clearRect(0, 0, LY.W, HH); c.fillStyle = '#f8fafc'; c.fillRect(0, 0, LY.W, HH);
       const BW = q.BW || 652; c.fillStyle = '#e2e8f0'; if (BW < LY.W) c.fillRect(BW, 0, 2, 472); c.fillRect(0, 472, LY.W, 2); if (!q.BW) c.fillRect(BW, 472, 2, HH - 472);
-      c.fillStyle = '#94a3b8'; c.font = '13px sans-serif'; c.textAlign = 'left'; c.textBaseline = 'top'; c.fillText(opt.cap || '鞋身（請把紙版疊上來）', q.real ? 10 : 150, 8); if (!q.BW) c.fillText('紙版區', 664, 8); else c.fillText('紙版區', 10, 480);
+      c.fillStyle = '#94a3b8'; c.font = '13px sans-serif'; c.textAlign = 'left'; c.textBaseline = 'top'; c.fillText(opt.cap || (q.real ? '鞋面（拼版區）' : '鞋身（請把紙版疊上來）'), q.real ? 10 : 150, 8); if (!q.BW) c.fillText('紙版區', 664, 8); else c.fillText(q.real ? '分片區' : '紙版區', 10, 480);
       const fx = {}; q.items.forEach(x => { fx[x.id] = x.fixed; }); const lay = k => { const v = st.L[k] | 0; return v > 0 ? v : fx[k] ? 0 : 50; };
       const ord = q.items.map((x, i) => i).sort((a, b) => (lay(q.items[a].id) - lay(q.items[b].id)) || (st.z[q.items[a].id] || 0) - (st.z[q.items[b].id] || 0));
       if (st.drag != null) { const i = ord.indexOf(st.drag); if (i >= 0) { ord.splice(i, 1); ord.push(st.drag); } }
@@ -2521,7 +2536,7 @@
     }
     // ---------- 互動 ----------
     // 評分權重（可調整）：位置準確、疊放順序、重拼次數、作答時間
-    const LY_W = { pos: 60, order: 10, retry: 15, time: 15 };
+    const LY_W = { pos: 10, order: 60, retry: 15, time: 15 };
     const LY_TIME = { full: 300, zero: 900 };      // 秒：5 分鐘內滿分，15 分鐘以上 0 分
     const LY_RETRY = { free: 2, zero: 8 };         // 重拼 2 次內不扣分，8 次以上 0 分
     const LY_FINE = 15;                            // 在鞋身上移動 15 單位以內＝微調（不扣分），超過＝重拼
@@ -2535,8 +2550,8 @@
           <div class="quiz-desc">${q.desc}</div>
         </div>
         <div class="ly-top"><div class="ly-prod"><div class="ly-cap">成品圖</div><canvas id="ly-prod-${q.n}" width="620" height="300"></canvas></div>
-        <div class="ly-sels"><div class="ly-cap">操作方式</div><div class="ly-help">・<b>拖曳</b>紙版移動位置<br>・點一下紙版選取，拖曳上方的 <b>⟳ 圓點</b>可任意旋轉，或用下面的按鈕微調角度<br>・後放上去的紙版會疊在上面，請照<b>由下往上</b>的順序拼<br>・紙版不可能和結構線完全重合，<b>對齊到最接近</b>即可<br>・計分以<b>拼版準確度</b>與<b>疊放順序</b>為主，作答過程也會列入參考</div></div></div>
-        <div class="ly-cap" style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center">選取的紙版：${bt('↺ 15°', -15)}${bt('↺ 1°', -1)}${bt('↻ 1°', 1)}${bt('↻ 15°', 15)}<button class="btn btn-secondary" style="padding:4px 10px;font-size:13px" onclick="lyReset(${q.n})">全部放回紙版區</button></div>
+        <div class="ly-sels"><div class="ly-cap">操作方式</div><div class="ly-help">・<b>拖曳</b>紙版移動位置<br>・點一下紙版選取，拖曳上方的 <b>⟳ 圓點</b>可任意旋轉，或用下面的按鈕微調角度<br>・請依序<b>由最底層分片拼版至最外層</b><br>・請取<b>分片區</b>的各部位分片放置相符位置<br>・計分以<b>疊放順序</b>與<b>拼版準確度</b>為主，作答過程也會列入參考</div></div></div>
+        <div class="ly-cap" style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center">選取的紙版：${bt('↺ 15°', -15)}${bt('↺ 1°', -1)}${bt('↻ 1°', 1)}${bt('↻ 15°', 15)}<button class="btn btn-secondary" style="padding:4px 10px;font-size:13px" onclick="lyReset(${q.n})">全部放回分片區</button></div>
         <canvas id="ly-cv-${q.n}" width="${LY.W}" height="${q.H || LY.H}" style="width:100%;height:auto;border:1.5px solid #cbd5e1;border-radius:8px;background:#f8fafc;touch-action:none;cursor:grab"></canvas>
         <div class="actions-bar">${prev}${nextBtn}</div>
       </div>`;
@@ -2657,8 +2672,9 @@
         acc[x.id] = lyAcc(x, p); if (x.cln) cl[x.id] = { acc: lyClAcc(x, p), info: lyClInfo(x, p) };
       });
       const sc = pc.filter(x => !x.free), posF = sc.reduce((s, x) => s + acc[x.id], 0) / sc.length, good = sc.filter(x => acc[x.id] >= 0.6).length;
-      const pairs = lyPairs(q).filter(pr => acc[pr[0]] > 0.3 && acc[pr[1]] > 0.3), oOk = pairs.filter(pr => pp(pr[0]).z < pp(pr[1]).z).length;
-      const orderF = pairs.length ? oOk / pairs.length : 0;
+      // 疊放順序：分母是「所有」會重疊的組數；兩片都要放到大致正確的位置，且下層先放，這組才算對（只放幾片不會拿滿分）
+      const allPairs = lyPairs(q), oOk = allPairs.filter(pr => acc[pr[0]] > 0.3 && acc[pr[1]] > 0.3 && pp(pr[0]).z < pp(pr[1]).z).length;
+      const pairs = allPairs, orderF = pairs.length ? oOk / pairs.length : 0;
       const rp = (A.rp || 0) + (A.rs || 0), retryF = rp <= LY_RETRY.free ? 1 : rp >= LY_RETRY.zero ? 0 : 1 - (rp - LY_RETRY.free) / (LY_RETRY.zero - LY_RETRY.free);
       const t = sec == null ? lyQTime(n) : sec, timeF = t <= LY_TIME.full ? 1 : t >= LY_TIME.zero ? 0 : 1 - (t - LY_TIME.full) / (LY_TIME.zero - LY_TIME.full);
       // 重拼次數、作答時間：紙版全部放上鞋身才計分（沒拼完不會因為「很快」或「沒重拼」拿分）
@@ -2697,7 +2713,7 @@
       const row = (k, v, f, w, rule, mul) => { if (mul && !E.all) f = 0; const pts = mx * w / 100 * f; return '<tr><td><b>' + k + '</b></td><td>' + v + '</td><td style="color:#475569;font-size:12px">' + rule + '</td><td>' + Math.round(f * 100) + '%</td><td>' + w + '%</td><td><b>' + (Math.round(pts * 10) / 10) + '</b> / ' + (Math.round(mx * w / 10) / 10) + '</td></tr>'; };
       const tb = '<table class="ly-tb"><tr><th>項目</th><th>表現</th><th>計分方式</th><th>得分率</th><th>權重</th><th>得分</th></tr>' +
         row('位置準確', '到位 ' + E.good + '／' + E.n + ' 片', pf, LY_W.pos, '每片和正確位置比距離與角度，在容許誤差內給滿分，偏越多扣越多；' + (q.real ? '眼套、後套另外要求中心線對齊（偏移與角度），沒對齊會再扣；' : '') + '8 片平均', false) +
-        row('疊放順序', '對 ' + E.oOk + '／' + E.pairs + ' 組', E.orderF, LY_W.order, '會互相重疊的兩片，下層要先放、上層後放', false) +
+        row('疊放順序', '對 ' + E.oOk + '／' + E.pairs + ' 組', E.orderF, LY_W.order, '會互相重疊的兩片，都要放到大致正確的位置，且下層先放、上層後放，這組才算對；沒放上或放錯位置的組不給分', false) +
         row('重拼次數', '重拼 ' + E.rp + ' 次' + (E.rs ? '、全部重來 ' + E.rs + ' 次' : '') + '<br><span style="font-size:12px;color:#64748b">微調 ' + E.fine + ' 次、旋轉 ' + E.rot + ' 次不扣分</span>', E.retryF, LY_W.retry, '放好的紙版又拿起來大幅移動算重拼 1 次；' + LY_RETRY.free + ' 次內拿滿分，之後每多 1 次少拿一些，' + LY_RETRY.zero + ' 次以上 0 分', true) +
         row('作答時間', lyMMSS(E.t), E.timeF, LY_W.time, LY_TIME.full / 60 + ' 分鐘內滿分，' + LY_TIME.zero / 60 + ' 分鐘以上 0 分，中間依比例', true) +
         '<tr style="background:#f1f5f9"><td colspan="5" style="text-align:right"><b>合計</b></td><td><b>' + Math.round(mx * E.tot) + '</b> / ' + mx + '</td></tr></table>' +
