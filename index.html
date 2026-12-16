@@ -297,7 +297,7 @@
     <!-- 管理員後台 -->
     <div id="view-admin" class="card" style="display:none">
       <div class="no-print" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px">
-        <div><div class="quiz-title" style="gap:10px" id="adm-title">管理員後台 <span class="score-badge">登入後才看得到</span></div><div id="adm-who" style="font-size:14px;color:#334155;margin-top:4px"></div><div style="font-size:12px;color:#94a3b8;margin-top:2px">版本：2026-12-16p</div></div>
+        <div><div class="quiz-title" style="gap:10px" id="adm-title">管理員後台 <span class="score-badge">登入後才看得到</span></div><div id="adm-who" style="font-size:14px;color:#334155;margin-top:4px"></div><div style="font-size:12px;color:#94a3b8;margin-top:2px">版本：2026-12-16q</div></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn" onclick="adminTrial()">試做測驗</button><button class="btn btn-secondary" onclick="adminLogout()">登出</button></div>
       </div>
       <div class="adm-tabs no-print">
@@ -2393,7 +2393,7 @@
       const FIXKEY = { base: 'A', toe: 'B', strA: 'C', strB: 'D', yB: 'E', yA: 'F', eye: 'G', trap: 'H', wing: 'I' };
       // 預設標準答案（主管 2026-12-16 確認）：後套、月形以實測正確位置為準；鞋頭片兩種擺法都算對
       const DEFPOS = { toe: [94.6, 16.8, 330], trap: [346.0, 96.7, 4.5], wing: [353.7, 46.5, 354] };
-      const ALTS = { toe: [[96.3, 10.8, 1.0]] };   // 鞋頭片直放（主管確認也正確）
+      const ALTS = { toe: [[105.04, 10.53, 0]] };   // 鞋頭片直放（主管確認也正確）
       const items = DEF.map((d, i) => { const r = R[d[0]], k = K[d[0]] || DEFPOS[d[0]]; return { id: d[0], key: FIXKEY[d[0]], name: d[1], layer: d[2], c: k ? [k[0], k[1]] : r.c.slice(), trot: k ? k[2] : 0, alts: (ALTS[d[0]] || []).filter(a => !k || Math.hypot(a[0] - k[0], a[1] - k[1]) > 1 || Math.abs(a[2] - k[2]) > 1), loc: r.loc, img: r.img, io: r.io, cln: r.cln || null, fixed: !!r.fixed, under: [], notch: [], color: '#fff', tint: TINT[d[0]], tol: d[0] === 'toe' ? [8, 26, 6, 25] : d[0] === 'trap' ? [6, 20, 4, 20] : [4, 16, 4, 20] }; });
       for (let t = 0; t < 40; t++) {   // 紙版區的紙版先轉一個隨機角度；排不下就換一組
         items.forEach(it => { it.rot0 = it.fixed ? 0 : Math.round(Math.random() * 23 + 1) * 15; });
