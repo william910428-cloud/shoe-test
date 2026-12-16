@@ -241,15 +241,16 @@
   @media (max-width: 880px) { .tool-views { flex: 1 1 100% !important; grid-template-columns: repeat(6, 1fr); padding: 4px; } .tool-views .tv-t { display: none; } .tool-views button { padding: 5px 0; font-size: 12px; } }
   .pw-box { background: #fff; border-radius: 12px; padding: 20px; width: 100%; max-width: 380px; box-shadow: 0 10px 30px rgba(0,0,0,.25); }
 .ly-top{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start}.ly-prod{flex:1 1 320px}.ly-prod canvas{width:100%;max-width:560px;height:auto;border:1px solid #e2e8f0;border-radius:8px;background:#fff}.ly-sels{flex:1 1 260px}.ly-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}.ly-sl{display:flex;align-items:center;gap:6px;font-size:14px;border:1px solid #cbd5e1;border-radius:6px;padding:4px 8px;background:#fff}.ly-sl select{flex:1;padding:4px;font-size:14px}.ly-sl select.on{background:#eff6ff;border-color:#2563eb}.ly-cap{font-weight:700;font-size:13px;color:#334155;margin-bottom:4px}.ly-tb{border-collapse:collapse;font-size:13px;background:#fff}.ly-tb td,.ly-tb th{border:1px solid #cbd5e1;padding:3px 8px}
-.ly-help{font-size:13px;line-height:1.7;color:#334155;background:#f1f5f9;border-radius:8px;padding:8px 10px}.adm-only{display:none}#adm-view .adm-only,.show-adm .adm-only{display:block}
+.lyh{padding-left:1em;text-indent:-1em}.ly-help{font-size:13px;line-height:1.7;color:#334155;background:#f1f5f9;border-radius:8px;padding:8px 10px}.adm-only{display:none}#adm-view .adm-only,.show-adm .adm-only{display:block}
 @media (min-width: 881px) {   /* 主管 2026-12-16：整體字體放大 */
   .header-title { font-size: 20px; } .badge { font-size: 20px; }
   .qn { width: 40px; height: 40px; font-size: 16px; }
-  .quiz-title { font-size: 24px; } .quiz-desc { font-size: 18px; line-height: 1.6; margin-top: 8px; }
-  .ly-cap { font-size: 17px; margin-bottom: 6px; } .ly-help { font-size: 17px; line-height: 1.85; padding: 10px 14px; }
-  .ly-tb { font-size: 15px; } .ly-tb td, .ly-tb th { padding: 5px 10px; }
-  .ly-turn { font-size: 16px !important; padding: 6px 12px !important; }
-  .score-badge { font-size: 16px; padding: 4px 12px; }
+  .quiz-title { font-size: 26px; } .quiz-desc { font-size: 20px; line-height: 1.6; margin-top: 8px; }
+  .ly-cap { font-size: 20px; margin-bottom: 6px; } .ly-help { font-size: 20px; line-height: 1.8; padding: 12px 16px; }
+  .ly-tb { font-size: 16px; } .ly-tb td, .ly-tb th { padding: 5px 10px; }
+  .ly-turn { font-size: 18px !important; padding: 7px 14px !important; }
+  .score-badge { font-size: 18px; padding: 5px 14px; }
+  .ly-prod { flex: 0 1 44%; } .ly-sels { flex: 1 1 52%; }
 }
 </style>
 </head>
@@ -296,7 +297,7 @@
     <!-- 管理員後台 -->
     <div id="view-admin" class="card" style="display:none">
       <div class="no-print" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px">
-        <div><div class="quiz-title" style="gap:10px" id="adm-title">管理員後台 <span class="score-badge">登入後才看得到</span></div><div id="adm-who" style="font-size:14px;color:#334155;margin-top:4px"></div><div style="font-size:12px;color:#94a3b8;margin-top:2px">版本：2026-12-16m</div></div>
+        <div><div class="quiz-title" style="gap:10px" id="adm-title">管理員後台 <span class="score-badge">登入後才看得到</span></div><div id="adm-who" style="font-size:14px;color:#334155;margin-top:4px"></div><div style="font-size:12px;color:#94a3b8;margin-top:2px">版本：2026-12-16n</div></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn" onclick="adminTrial()">試做測驗</button><button class="btn btn-secondary" onclick="adminLogout()">登出</button></div>
       </div>
       <div class="adm-tabs no-print">
@@ -2513,7 +2514,7 @@
       opt = opt || {};
       const HH = q.H || LY.H; c.clearRect(0, 0, LY.W, HH); c.fillStyle = '#f8fafc'; c.fillRect(0, 0, LY.W, HH);
       const BW = q.BW || 652; c.fillStyle = '#e2e8f0'; if (BW < LY.W) c.fillRect(BW, 0, 2, 472); c.fillRect(0, 472, LY.W, 2); if (!q.BW) c.fillRect(BW, 472, 2, HH - 472);
-      c.fillStyle = '#64748b'; c.font = (q.real ? 'bold 20px' : '13px') + ' sans-serif'; c.textAlign = 'left'; c.textBaseline = 'top'; c.fillText(opt.cap || (q.real ? '鞋面（拼版區）' : '鞋身（請把紙版疊上來）'), q.real ? 10 : 150, 8); if (!q.BW) c.fillText('分片區', 664, 8); else c.fillText('分片區', 10, 480);
+      c.fillStyle = '#64748b'; c.font = (q.real ? 'bold 24px' : '13px') + ' sans-serif'; c.textAlign = 'left'; c.textBaseline = 'top'; c.fillText(opt.cap || (q.real ? '鞋面（拼版區）' : '鞋身（請把紙版疊上來）'), q.real ? 10 : 150, 8); if (!q.BW) c.fillText('分片區', 664, 8); else c.fillText('分片區', 10, 480);
       const fx = {}; q.items.forEach(x => { fx[x.id] = x.fixed; }); const lay = k => { const v = st.L[k] | 0; return v > 0 ? v : fx[k] ? 0 : 50; };
       const ord = q.items.map((x, i) => i).sort((a, b) => (lay(q.items[a].id) - lay(q.items[b].id)) || (st.z[q.items[a].id] || 0) - (st.z[q.items[b].id] || 0));
       if (st.drag != null) { const i = ord.indexOf(st.drag); if (i >= 0) { ord.splice(i, 1); ord.push(st.drag); } }
@@ -2575,7 +2576,7 @@
           <div class="quiz-desc">${q.desc}</div>
         </div>
         <div class="ly-top"><div class="ly-prod"><div class="ly-cap">成品圖</div><canvas id="ly-prod-${q.n}" width="620" height="300"></canvas></div>
-        <div class="ly-sels"><div class="ly-cap">操作方式</div><div class="ly-help">・<b>拖曳</b>紙版移動位置<br>・點一下紙版選取，拖曳上方的 <b>⟳ 圓點</b>可任意旋轉，或用下面的按鈕微調角度<br>・請依序<b>由最底層分片拼版至最外層</b><br>・請取<b>分片區</b>的各部位分片放置相符位置<br>・計分以<b>疊放順序</b>與<b>拼版準確度</b>為主，作答過程也會列入參考</div></div></div>
+        <div class="ly-sels"><div class="ly-cap">操作方式</div><div class="ly-help"><div class="lyh">・<b>拖曳</b>紙版移動位置</div><div class="lyh">・點一下紙版選取，拖曳上方的 <b>⟳ 圓點</b>可任意旋轉，或用下面的按鈕微調角度</div><div class="lyh">・請依序<b>由最底層分片拼版至最外層</b></div><div class="lyh">・請取<b>分片區</b>的各部位分片放置相符位置</div><div class="lyh">・計分以<b>疊放順序</b>與<b>拼版準確度</b>為主，作答過程也會列入參考</div></div></div></div>
         <div class="ly-cap" style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center">選取的紙版：${bt('↺ 15°', -15)}${bt('↺ 1°', -1)}${bt('↻ 1°', 1)}${bt('↻ 15°', 15)}<button class="btn btn-secondary ly-turn" style="padding:4px 10px;font-size:13px" onclick="lyReset(${q.n})">全部放回分片區</button></div>
         <canvas id="ly-cv-${q.n}" width="${LY.W}" height="${q.H || LY.H}" style="width:100%;height:auto;border:1.5px solid #cbd5e1;border-radius:8px;background:#f8fafc;touch-action:none;cursor:grab"></canvas>
         <div class="actions-bar">${prev}${nextBtn}</div>
