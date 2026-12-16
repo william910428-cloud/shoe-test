@@ -297,7 +297,7 @@
     <!-- 管理員後台 -->
     <div id="view-admin" class="card" style="display:none">
       <div class="no-print" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px">
-        <div><div class="quiz-title" style="gap:10px" id="adm-title">管理員後台 <span class="score-badge">登入後才看得到</span></div><div id="adm-who" style="font-size:14px;color:#334155;margin-top:4px"></div><div style="font-size:12px;color:#94a3b8;margin-top:2px">版本：2026-12-16o</div></div>
+        <div><div class="quiz-title" style="gap:10px" id="adm-title">管理員後台 <span class="score-badge">登入後才看得到</span></div><div id="adm-who" style="font-size:14px;color:#334155;margin-top:4px"></div><div style="font-size:12px;color:#94a3b8;margin-top:2px">版本：2026-12-16p</div></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn" onclick="adminTrial()">試做測驗</button><button class="btn btn-secondary" onclick="adminLogout()">登出</button></div>
       </div>
       <div class="adm-tabs no-print">
@@ -2704,7 +2704,10 @@
       });
       const sc = pc.filter(x => !x.free), posF = sc.reduce((s, x) => s + acc[x.id], 0) / sc.length, good = sc.filter(x => acc[x.id] >= 0.6).length;
       // 疊放順序：分母是「所有」會重疊的組數；兩片都要放到大致正確的位置，且下層先放，這組才算對（只放幾片不會拿滿分）
-      const allPairs = lyPairs(q), oOk = allPairs.filter(pr => acc[pr[0]] > 0.3 && acc[pr[1]] > 0.3 && pp(pr[0]).z < pp(pr[1]).z).length;
+      // 兩片都放對位置、但在作答者的擺法裡根本沒有重疊（例如鞋頭片用直放的另一種擺法，碰不到鞋面飾條），先放哪片都算對
+      const I = id => q.items.find(x => x.id === id), W = (it, p) => lyRotP(it.loc, p[2]).map(v => [v[0] + p[0], v[1] + p[1]]);
+      const touch = (a, b) => { const A1 = W(I(a), P[a]), B1 = W(I(b), P[b]), bb = lyBox(A1); let k = 0; for (let x = bb[0]; x <= bb[2]; x += 2) for (let y = bb[1]; y <= bb[3]; y += 2) if (inPoly([x, y], A1) && inPoly([x, y], B1) && ++k > 4) return true; return false; };
+      const allPairs = lyPairs(q), oOk = allPairs.filter(pr => acc[pr[0]] > 0.3 && acc[pr[1]] > 0.3 && (pp(pr[0]).z < pp(pr[1]).z || !touch(pr[0], pr[1]))).length;
       const pairs = allPairs, orderF = pairs.length ? oOk / pairs.length : 0;
       const rp = (A.rp || 0) + (A.rs || 0), retryF = rp <= LY_RETRY.free ? 1 : rp >= LY_RETRY.zero ? 0 : 1 - (rp - LY_RETRY.free) / (LY_RETRY.zero - LY_RETRY.free);
       const t = sec == null ? lyQTime(n) : sec, timeF = t <= LY_TIME.full ? 1 : t >= LY_TIME.zero ? 0 : 1 - (t - LY_TIME.full) / (LY_TIME.zero - LY_TIME.full);
