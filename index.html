@@ -297,7 +297,7 @@
     <!-- 管理員後台 -->
     <div id="view-admin" class="card" style="display:none">
       <div class="no-print" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px">
-        <div><div class="quiz-title" style="gap:10px" id="adm-title">管理員後台 <span class="score-badge">登入後才看得到</span></div><div id="adm-who" style="font-size:14px;color:#334155;margin-top:4px"></div><div style="font-size:12px;color:#94a3b8;margin-top:2px">版本：2026-12-17f</div></div>
+        <div><div class="quiz-title" style="gap:10px" id="adm-title">管理員後台 <span class="score-badge">登入後才看得到</span></div><div id="adm-who" style="font-size:14px;color:#334155;margin-top:4px"></div><div style="font-size:12px;color:#94a3b8;margin-top:2px">版本：2026-12-17g</div></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn" onclick="adminTrial()">試做測驗</button><button class="btn btn-secondary" onclick="adminLogout()">登出</button></div>
       </div>
       <div class="adm-tabs no-print">
@@ -2706,7 +2706,7 @@
       const g = LYG[n], q = g.q; let A = {}; try { A = JSON.parse(a || '{}'); } catch (e) {}
       const P = A.P || {}, pc = q.items.filter(x => !x.fixed), pp = k => { const v = P[k]; return v ? { x: v[0], y: v[1], rot: v[2], z: v[3] || 0 } : null; };
       // 每片的「選定標準答案」：有兩種擺法的片取較接近的一種；同一組（後套＋月形）必須同一側，整組一起選
-      const base0 = q.items.find(x => x.fixed), midY = base0 ? base0.c[1] : 0;
+      const base0 = q.items.find(x => x.fixed), midY = base0 ? base0.c[1] : 0, split = {};
       const tg = it => [it].concat((it.alts || []).map(a => Object.assign({}, it, { c: [a[0], a[1]], trot: a[2], alts: null })));
       const side = t => t.c[1] < midY ? 'T' : 'B', pick = {};
       pc.forEach(x => { if (x.grp || !x.alts || !x.alts.length) return; const p = pp(x.id); if (!p) return; let b = x, bv = -1; tg(x).forEach(t => { const v = lyAcc1(t, p); if (v > bv) { bv = v; b = t; } }); pick[x.id] = b; });
@@ -2714,6 +2714,9 @@
         const mem = pc.filter(x => x.grp === gname); let best = null;
         ['B', 'T'].forEach(sd => { let sum = 0; const ch = {}; mem.forEach(x => { const p = pp(x.id); let b = null, bv = -1; tg(x).filter(t => side(t) === sd).forEach(t => { const v = p ? lyAcc1(t, p) : 0; if (v > bv) { bv = v; b = t; } }); if (!b) b = x; ch[x.id] = b; sum += Math.max(bv, 0); }); if (!best || sum > best.sum) best = { sum, ch }; });
         Object.assign(pick, best.ch);
+        // 每片自己最接近哪一側；跟整組選定的那一側不同＝放錯邊
+        const nm = { B: '外腰', T: '內腰' }, chosen = side(best.ch[mem[0].id]);
+        mem.forEach(x => { const p = pp(x.id); if (!p || !lyOnBoard(q, p)) return; let bs = null, bv = -1; tg(x).forEach(t => { const v = lyAcc1(t, p); if (v > bv) { bv = v; bs = side(t); } }); if (bv > 0.3 && bs !== chosen) { split[x.id] = { put: nm[bs], need: nm[chosen], with: mem.filter(m => m !== x).map(m => m.name).join('、') }; } });
       });
       const acc = {}, cl = {}; pc.forEach(x => {
         const p = pp(x.id); if (!p || !lyOnBoard(q, p)) { acc[x.id] = 0; return; }
@@ -2739,7 +2742,7 @@
       // 重拼次數、作答時間：紙版全部放上鞋身才計分（沒拼完不會因為「很快」或「沒重拼」拿分）
       const all = pc.every(x => { const p = pp(x.id); return p && lyOnBoard(q, p); });
       const tot = (LY_W.pos * posF + LY_W.order * orderF + (all ? LY_W.retry * retryF + LY_W.time * timeF : 0)) / 100;
-      return { all: all, cl: cl, acc: acc, posF: posF, good: good, n: sc.length, pairs: pairs.length, oOk: oOk, orderF: orderF, rp: A.rp || 0, rs: A.rs || 0, fine: A.f || 0, rot: A.r || 0, t: t, retryF: retryF, timeF: timeF, tot: tot, P: P, bad: bad, pick: pick };
+      return { all: all, cl: cl, acc: acc, posF: posF, good: good, n: sc.length, pairs: pairs.length, oOk: oOk, orderF: orderF, rp: A.rp || 0, rs: A.rs || 0, fine: A.f || 0, rot: A.r || 0, t: t, retryF: retryF, timeF: timeF, tot: tot, P: P, bad: bad, pick: pick, split: split };
     }
     const lyMMSS = s => Math.floor(s / 60) + ' 分 ' + String(s % 60).padStart(2, '0') + ' 秒';
     function lyResult(info) {
@@ -2803,10 +2806,11 @@
           if (pk) { t = { x: pk.c[0], y: pk.c[1], rot: pk.trot }; if (pk.c[0] !== it.c[0] || pk.c[1] !== it.c[1]) alt = '<br><span style="font-size:11px;color:#64748b">（另一種擺法）</span>'; }
           co = '<td class="adm-col">' + f(p[0]) + ', ' + f(p[1]) + '</td><td class="adm-col">' + f(((p[2] % 360) + 360) % 360) + '°</td><td class="adm-col">' + f(p[0] - t.x) + ', ' + f(p[1] - t.y) + alt + '</td><td class="adm-col">' + f(da(p[2], t.rot)) + '°</td>';
         }
-        return '<tr><td>(' + it.key + ')</td><td>' + it.name + '</td><td class="' + (under.length || over.length ? 'ly-badl' : '') + '">' + layer + '</td><td>' + clTxt(it) + '</td><td style="font-weight:700;color:' + (v == null ? '#64748b' : v >= 100 ? '#166534' : v > 0 ? '#b45309' : '#b91c1c') + '">' + (v == null ? '底版' : v + '%') + '</td>' + co + '</tr>';
+        return '<tr><td>(' + it.key + ')</td><td>' + it.name + '</td><td class="' + (under.length || over.length ? 'ly-badl' : '') + '">' + layer + '</td><td>' + clTxt(it) + '</td><td style="font-weight:700;color:' + (v == null ? '#64748b' : v >= 100 ? '#166534' : v > 0 ? '#b45309' : '#b91c1c') + '">' + (v == null ? '底版' : v + '%') + (E.split && E.split[it.id] ? '<br><span style="font-size:12px;white-space:normal">⚠ 放在' + E.split[it.id].put + '，但' + E.split[it.id].with + '在' + E.split[it.id].need + '（須同一側）</span>' : '') + '</td>' + co + '</tr>';
       }).join('');
       return '<table class="ly-tb ly-all" style="width:100%"><tr><th>紙版</th><th>部位</th><th>層</th><th>中心線</th><th>位置準確度</th><th class="adm-col">位置 x, y</th><th class="adm-col">角度</th><th class="adm-col">與標準差 x, y</th><th class="adm-col">角度差</th></tr>' + rows + '</table>' +
-        ((E.bad || []).length ? '<div style="font-size:12px;color:#b91c1c;margin-top:4px">⚠ 紅色的「層」代表疊放順序錯了：上層的紙版被放在下層紙版的下面。</div>' : '');
+        ((E.bad || []).length ? '<div style="font-size:12px;color:#b91c1c;margin-top:4px">⚠ 紅色的「層」代表疊放順序錯了：上層的紙版被放在下層紙版的下面。</div>' : '') +
+        (E.split && Object.keys(E.split).length ? '<div style="font-size:12px;color:#b91c1c;margin-top:4px">⚠ 後套、月形沒有放在同一側：兩片須都在外腰或都在內腰，放錯邊的那片位置不給分。</div>' : '');
     }
     function lyCoords(q, E) {   // 管理員才看得到：每片的實際座標與標準答案的差（單位、度）
       if (!E || !E.P) return '';
@@ -2835,7 +2839,8 @@
       const col = (t, sub, c, src) => '<div style="flex:1 1 30%;min-width:220px"><div class="ly-cap" style="font-size:15px;color:' + c + ';margin-bottom:0">' + t + '</div><div style="font-size:12px;color:#64748b;margin-bottom:4px;min-height:16px">' + sub + '</div><img class="rv-img" style="width:100%" src="' + src + '"></div>';
       const cells = [col('📝 應徵者作答', '', '#1d4ed8', mine)].concat(V.map((v, i) => col('✅ 正確答案' + (V.length > 1 ? N[i] : ''), v.lab.join('・'), '#166534', i ? lyImg(q, v.st, { cap: ' ', badge: it => it.key, crop: true }, 0.55) : ans)));
       if (V.length > 1 && cells.length % 3) cells.push('<div style="flex:1 1 30%;min-width:220px;font-size:13px;color:#475569;line-height:1.7;padding:26px 6px 0">※ 以上 ' + V.length + ' 種擺法都算正確，系統取最接近的一種計分。<br>※ 後套、月形必須放在同一側（都在外腰或都在內腰）。</div>');
-      return tb + '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px">' + cells.join('') + '</div>' +
+      const spl = E.split ? Object.keys(E.split).map(id => { const it = q.items.find(x => x.id === id), z = E.split[id]; return '(' + it.key + ') ' + it.name + '放在' + z.put + '，但' + z.with + '在' + z.need; }) : [];
+      return tb + (spl.length ? '<div style="margin-top:6px;padding:6px 10px;border-radius:6px;background:#fee2e2;color:#b91c1c;font-size:13px;font-weight:700">⚠ 後套、月形沒有放在同一側：' + spl.join('；') + '。兩片須都在外腰或都在內腰，放錯邊的那片位置不給分。</div>' : '') + '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px">' + cells.join('') + '</div>' +
         '<div style="margin-top:10px"><div class="ly-cap">各片位置準確度</div><div style="overflow-x:auto">' + lyTableAll(q, E) + '</div></div>';
     }
 
@@ -5376,7 +5381,7 @@ function sendRecord(rec) {
           <div class="rv-top"><span>第 ${n} 題　${info.title}　<small style="font-weight:400;color:#64748b">${info.id}・${DIFF_TXT[info.diff]}</small></span><span>${tag}　<b>${r.score} / ${info.max} 分</b></span></div>
           <div class="rv-desc">${desc}</div>
           ${body}
-          <div class="rv-exp">${exp}</div>
+          ${(G0 => G0 && G0.layered && G0.real)((window._gens || []).find(q => q.n === n)) ? '' : `<div class="rv-exp">${exp}</div>`}
         </div>`);
       });
       return out.join('');
