@@ -297,7 +297,7 @@
     <!-- 管理員後台 -->
     <div id="view-admin" class="card" style="display:none">
       <div class="no-print" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px">
-        <div><div class="quiz-title" style="gap:10px" id="adm-title">管理員後台 <span class="score-badge">登入後才看得到</span></div><div id="adm-who" style="font-size:14px;color:#334155;margin-top:4px"></div><div style="font-size:12px;color:#94a3b8;margin-top:2px">版本：2026-12-17l</div></div>
+        <div><div class="quiz-title" style="gap:10px" id="adm-title">管理員後台 <span class="score-badge">登入後才看得到</span></div><div id="adm-who" style="font-size:14px;color:#334155;margin-top:4px"></div><div style="font-size:12px;color:#94a3b8;margin-top:2px">版本：2026-12-17m</div></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn" onclick="adminTrial()">試做測驗</button><button class="btn btn-secondary" onclick="adminLogout()">登出</button></div>
       </div>
       <div class="adm-tabs no-print">
@@ -2403,7 +2403,7 @@
       const DEFPOS = { toe: [94.6, 16.8, 330], trap: [346.0, 96.7, 4.5], wing: [353.7, 46.5, 354] };
       const ALTS = { toe: [[105.04, 10.53, 0]],   // 鞋頭片直放（主管確認也正確）
         // 後套、月形放在內腰（另一側）也正確：以鞋身後跟的對稱軸（約 -2.5°）鏡射；兩片必須同一側（培訓學校 12/17）
-        trap: [[339.43, -99.66, 160.15]], wing: [[347.5, -49.67, 171.73]] };   // 12/17 修正：以整片形狀對齊外腰鏡射後的位置（重疊 98%）
+        trap: [[339.16, -99.51, 160.46]], wing: [[347.31, -49.67, 171.26]] };   // 12/17 修正：以整片形狀對齊外腰鏡射後的位置，鞋身上不留空隙
       const GRP = { trap: 'heel', wing: 'heel' };
       // 防跑位（2026-12-17）：鞋頭片、後套、月形有多種正確擺法，位置一律用上面主管確認過的座標，不受存檔影響；
       // 其他片只接受「微調」（離原位置 4 單位、6° 以內），超過就當作誤存，不採用。所有人看到的標準答案都一樣。
