@@ -297,7 +297,7 @@
     <!-- 管理員後台 -->
     <div id="view-admin" class="card" style="display:none">
       <div class="no-print" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px">
-        <div><div class="quiz-title" style="gap:10px" id="adm-title">管理員後台 <span class="score-badge">登入後才看得到</span></div><div id="adm-who" style="font-size:14px;color:#334155;margin-top:4px"></div><div style="font-size:12px;color:#94a3b8;margin-top:2px">版本：2026-12-17d</div></div>
+        <div><div class="quiz-title" style="gap:10px" id="adm-title">管理員後台 <span class="score-badge">登入後才看得到</span></div><div id="adm-who" style="font-size:14px;color:#334155;margin-top:4px"></div><div style="font-size:12px;color:#94a3b8;margin-top:2px">版本：2026-12-17e</div></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn" onclick="adminTrial()">試做測驗</button><button class="btn btn-secondary" onclick="adminLogout()">登出</button></div>
       </div>
       <div class="adm-tabs no-print">
@@ -2756,8 +2756,21 @@
       if (!q.items.some(it => it.alts && it.alts.length)) return null;
       const st = lyAnswerSt(q); q.items.forEach(it => { if (it.alts && it.alts.length) { const a = it.alts[0]; st.P[it.id] = { x: a[0], y: a[1], rot: a[2] }; } }); return st;
     }
+    function lyVariants(q) {   // 所有正確擺法的組合（鞋頭片 2 種 × 後套月形 2 側），第一個是主要標準答案
+      const base0 = q.items.find(x => x.fixed), midY = base0 ? base0.c[1] : 0, M = lyAnswerSt(q);
+      const dims = [];
+      q.items.filter(it => it.alts && it.alts.length && !it.grp).forEach(it => dims.push([it]));
+      const gs = {}; q.items.filter(it => it.grp && it.alts && it.alts.length).forEach(it => (gs[it.grp] = gs[it.grp] || []).push(it)); Object.values(gs).forEach(g => dims.push(g));
+      const lab = (mem, k) => { const it = mem[0], a = k ? it.alts[0] : [it.c[0], it.c[1], it.trot]; return mem.length > 1 ? '後套月形' + (a[1] > midY ? '外腰' : '內腰') : it.name + (Math.abs((((a[2] % 360) + 540) % 360) - 180) < 10 ? '直放' : '斜放'); };
+      let out = [{ st: M, lab: [] }];
+      dims.forEach(mem => { const nx = []; out.forEach(v => [0, 1].forEach(k => { const st = { P: Object.assign({}, v.st.P), z: v.st.z, sel: -1 }; if (k) mem.forEach(it => { const a = it.alts[0]; st.P[it.id] = { x: a[0], y: a[1], rot: a[2] }; }); nx.push({ st: Object.assign({}, v.st, st), lab: v.lab.concat(lab(mem, k)) }); })); out = nx; });
+      return out;
+    }
     function lyAltNames(q) { return q.items.filter(it => it.alts && it.alts.length).map(it => it.name).join('、'); }
-    function lyAltBlock(q, w) {   // 報告／預覽：另一種正確擺法的圖
+    function lyAltBlock(q, w) {   // 預覽：其他正確擺法的圖
+      const V = lyVariants(q); if (V.length < 2) return '';
+      const N = ['①', '②', '③', '④', '⑤', '⑥'];
+      return '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px">' + V.slice(1).map((v, i) => '<div style="flex:1 1 30%;min-width:200px"><div class="ly-cap" style="' + (w ? 'font-size:15px;' : '') + 'color:#166534;margin-bottom:0">✅ 正確答案' + N[i + 1] + '</div><div style="font-size:12px;color:#64748b;margin-bottom:4px">' + v.lab.join('・') + '</div><img class="rv-img" style="width:100%" src="' + lyImg(q, v.st, { cap: ' ', badge: it => it.key + '・' + it.layer + '層', crop: true }, 0.55) + '"></div>').join('') + '</div>';
       const st = lyAltSt(q); if (!st) return '';
       const img = lyImg(q, st, { cap: ' ', badge: it => it.key + '・' + it.layer + '層', crop: true }, 0.55);
       return '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px"><div style="flex:1 1 45%"></div><div style="flex:1 1 45%"><div class="ly-cap" style="' + (w ? 'font-size:15px;' : '') + 'color:#166534">✅ 正確答案（另一種擺法）</div><img class="rv-img" style="width:100%" src="' + img + '"></div></div>';
@@ -2773,7 +2786,7 @@
       const ans = lyImg(q, lyAnswerSt(q), { cap: ' ', badge: it => it.key + '・' + it.layer + '層', crop: true }, 0.55);
       const tray = lyImg(q, lyState(q), { cap: '題目畫面（紙版打亂）' }, 0.55);
       return '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-start"><div><div class="ly-cap">成品圖</div><img class="rv-img" style="max-width:420px" src="' + lyProdImg(q) + '"></div><div>' + lyTable(q) + '</div></div>' +
-        '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px"><div style="flex:1 1 45%"><div class="ly-cap">題目畫面</div><img class="rv-img" style="width:100%" src="' + tray + '"></div><div style="flex:1 1 45%"><div class="ly-cap" style="color:#166534">✅ 正確答案</div><img class="rv-img" style="width:100%" src="' + ans + '"></div></div>' + lyAltBlock(q, 0) + (q.real ? '<div style="margin-top:8px"><button class="btn" onclick="lyKeyEdit()">調整標準答案</button> <span style="font-size:12px;color:#64748b">' + (lyKeyOk(lyKeyCur()) ? '目前使用：管理員自訂的標準答案' + (PAPERS._LYKEY && PAPERS._LYKEY.by ? '（' + esc(PAPERS._LYKEY.by) + ' 設定）' : '') : '目前使用：系統預設的標準答案') + '</span></div>' : '') + '<div class="rp-note">' + lyRule() + '</div>';
+        '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px"><div style="flex:1 1 45%"><div class="ly-cap">題目畫面</div><img class="rv-img" style="width:100%" src="' + tray + '"></div><div style="flex:1 1 45%"><div class="ly-cap" style="color:#166534;margin-bottom:0">✅ 正確答案' + (lyVariants(q).length > 1 ? '①' : '') + '</div><div style="font-size:12px;color:#64748b;margin-bottom:4px">' + lyVariants(q)[0].lab.join('・') + '</div><img class="rv-img" style="width:100%" src="' + ans + '"></div></div>' + lyAltBlock(q, 0) + (q.real ? '<div style="margin-top:8px"><button class="btn" onclick="lyKeyEdit()">調整標準答案</button> <span style="font-size:12px;color:#64748b">' + (lyKeyOk(lyKeyCur()) ? '目前使用：管理員自訂的標準答案' + (PAPERS._LYKEY && PAPERS._LYKEY.by ? '（' + esc(PAPERS._LYKEY.by) + ' 設定）' : '') : '目前使用：系統預設的標準答案') + '</span></div>' : '') + '<div class="rp-note">' + lyRule() + '</div>';
     }
     function lyTableAll(q, E) {   // 報告用：各片位置準確度＋作答座標（管理員）合併成一張表，順序一致
       const A = lyAnswerSt(q).P, f = v => (Math.round(v * 10) / 10).toFixed(1), da = (a, b) => ((a - b) % 360 + 540) % 360 - 180, key = id => (q.items.find(x => x.id === id) || {}).key;
@@ -2817,10 +2830,12 @@
         '<div style="font-size:12px;color:#64748b;margin-top:4px">※ 每一項的得分＝滿分 × 得分率。重拼次數和作答時間是「表現好就拿分」：重拼越少、越快完成拿越多；但紙版沒有全部放上鞋身時，這兩項為 0 分。' + (E.all ? '' : '<b style="color:#b91c1c">本次未全部放上，這兩項不計分。</b>') + '</div>' +
         (q.real ? '<div class="no-print adm-only" style="margin-top:6px"><button class="btn btn-secondary" style="padding:4px 10px;font-size:12px" data-ans="' + esc(JSON.stringify(E.P)) + '" onclick="lyKeyFromReport(this)">以這份作答設為標準答案</button></div>' : '');
       // 版面（培訓學校 12/16 建議）：計分表 → 作答／正確答案圖並排 → 一張合併的各片表，判定用的資料放在同一畫面
-      const alt = lyAltSt(q), altImg = alt ? lyImg(q, alt, { cap: ' ', badge: it => it.key + '・' + it.layer + '層', crop: true }, 0.55) : '';
-      const col = (t, c, src) => '<div style="flex:1 1 30%;min-width:220px"><div class="ly-cap" style="font-size:15px;color:' + c + '">' + t + '</div><img class="rv-img" style="width:100%" src="' + src + '"></div>';
-      return tb + '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px">' + col('📝 應徵者作答', '#1d4ed8', mine) + col('✅ 正確答案', '#166534', ans) + (alt ? col('✅ 正確答案（另一種擺法）', '#166534', altImg) : '') + '</div>' +
-        (alt ? '<div style="font-size:13px;color:#64748b;margin-top:4px">※ ' + lyAltNames(q) + '有兩種正確擺法，取較接近的一種計分；後套、月形須放在同一側（都在外腰或都在內腰）。</div>' : '') +
+      // 應徵者作答＋所有正確擺法（3 欄排列）：①主要標準答案 ②③④其他組合
+      const V = lyVariants(q), N = ['①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧'];
+      const col = (t, sub, c, src) => '<div style="flex:1 1 30%;min-width:220px"><div class="ly-cap" style="font-size:15px;color:' + c + ';margin-bottom:0">' + t + '</div><div style="font-size:12px;color:#64748b;margin-bottom:4px;min-height:16px">' + sub + '</div><img class="rv-img" style="width:100%" src="' + src + '"></div>';
+      const cells = [col('📝 應徵者作答', '', '#1d4ed8', mine)].concat(V.map((v, i) => col('✅ 正確答案' + (V.length > 1 ? N[i] : ''), v.lab.join('・'), '#166534', i ? lyImg(q, v.st, { cap: ' ', badge: it => it.key + '・' + it.layer + '層', crop: true }, 0.55) : ans)));
+      if (V.length > 1 && cells.length % 3) cells.push('<div style="flex:1 1 30%;min-width:220px;font-size:13px;color:#475569;line-height:1.7;padding:26px 6px 0">※ 以上 ' + V.length + ' 種擺法都算正確，系統取最接近的一種計分。<br>※ 後套、月形必須放在同一側（都在外腰或都在內腰）。</div>');
+      return tb + '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px">' + cells.join('') + '</div>' +
         '<div style="margin-top:10px"><div class="ly-cap">各片位置準確度</div><div style="overflow-x:auto">' + lyTableAll(q, E) + '</div></div>';
     }
 
