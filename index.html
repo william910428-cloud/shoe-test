@@ -297,7 +297,7 @@
     <!-- 管理員後台 -->
     <div id="view-admin" class="card" style="display:none">
       <div class="no-print" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px">
-        <div><div class="quiz-title" style="gap:10px" id="adm-title">管理員後台 <span class="score-badge">登入後才看得到</span></div><div id="adm-who" style="font-size:14px;color:#334155;margin-top:4px"></div><div style="font-size:12px;color:#94a3b8;margin-top:2px">版本：2026-12-17j</div></div>
+        <div><div class="quiz-title" style="gap:10px" id="adm-title">管理員後台 <span class="score-badge">登入後才看得到</span></div><div id="adm-who" style="font-size:14px;color:#334155;margin-top:4px"></div><div style="font-size:12px;color:#94a3b8;margin-top:2px">版本：2026-12-17k</div></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn" onclick="adminTrial()">試做測驗</button><button class="btn btn-secondary" onclick="adminLogout()">登出</button></div>
       </div>
       <div class="adm-tabs no-print">
@@ -2388,7 +2388,7 @@
       const k = Object.assign({}, lyKeyOk(lyKeyCur()) || {});
       ids.forEach(id => { const v = P[id]; k[id] = [v[0], v[1], v[2]]; });
       lyKeyStore(k);
-      alert('已設定為標準答案（共 ' + ids.length + ' 片），並同步到雲端（所有管理員都會用這份）。之後產生的邀請碼會用這份答案；已發出的邀請碼不受影響。');
+      alert('已設定為標準答案（共 ' + ids.length + ' 片），並同步到雲端（所有管理員都會用這份）。之後產生的邀請碼會用這份答案；已發出的邀請碼不受影響。\n\n※ 鞋頭片、後套、月形固定使用主管確認過的位置（4 種正確擺法不會跑位）；其他片只採用小幅微調。');
     }
     function lyKeyReset() { if (!confirm('確定還原成系統預設的標準答案？')) return; lyKeyStore(null); const ov = document.getElementById('ly-key-ov'); if (ov) ov.remove(); delete LYG[900]; lyKeyEdit(); }
     function genLayerReal() {
@@ -2405,7 +2405,11 @@
         // 後套、月形放在內腰（另一側）也正確：以鞋身後跟的對稱軸（約 -2.5°）鏡射；兩片必須同一側（培訓學校 12/17）
         trap: [[337.45, -99.14, 170.5]], wing: [[349.5, -49.8, 181.0]] };
       const GRP = { trap: 'heel', wing: 'heel' };
-      const items = DEF.map((d, i) => { const r = R[d[0]], k = K[d[0]] || DEFPOS[d[0]]; return { id: d[0], key: FIXKEY[d[0]], name: d[1], layer: d[2], c: k ? [k[0], k[1]] : r.c.slice(), trot: k ? k[2] : 0, alts: lyAlts(d[0], k, DEFPOS, ALTS), grp: GRP[d[0]], loc: r.loc, img: r.img, io: r.io, cln: r.cln || null, fixed: !!r.fixed, under: [], notch: [], color: '#fff', tint: TINT[d[0]], tol: d[0] === 'toe' ? [8, 26, 6, 25] : d[0] === 'trap' ? [6, 20, 4, 20] : [4, 16, 4, 20] }; });
+      // 防跑位（2026-12-17）：鞋頭片、後套、月形有多種正確擺法，位置一律用上面主管確認過的座標，不受存檔影響；
+      // 其他片只接受「微調」（離原位置 4 單位、6° 以內），超過就當作誤存，不採用。所有人看到的標準答案都一樣。
+      const LOCK = { toe: 1, trap: 1, wing: 1 };
+      const keyOf = id => { const k = K[id]; if (LOCK[id] || !k) return null; const c = R[id].c, d = Math.abs((((k[2] % 360) + 540) % 360) - 180); return (Math.hypot(k[0] - c[0], k[1] - c[1]) <= 4 && d <= 6) ? k : null; };
+      const items = DEF.map((d, i) => { const r = R[d[0]], k = keyOf(d[0]) || DEFPOS[d[0]]; return { id: d[0], key: FIXKEY[d[0]], name: d[1], layer: d[2], c: k ? [k[0], k[1]] : r.c.slice(), trot: k ? k[2] : 0, alts: (ALTS[d[0]] || []).slice(), grp: GRP[d[0]], loc: r.loc, img: r.img, io: r.io, cln: r.cln || null, fixed: !!r.fixed, under: [], notch: [], color: '#fff', tint: TINT[d[0]], tol: d[0] === 'toe' ? [8, 26, 6, 25] : d[0] === 'trap' ? [6, 20, 4, 20] : [4, 16, 4, 20] }; });
       for (let t = 0; t < 40; t++) {   // 紙版區的紙版先轉一個隨機角度；排不下就換一組
         items.forEach(it => { it.rot0 = it.fixed ? 0 : Math.round(Math.random() * 23 + 1) * 15; });
         LY.packFail = 0; LY.OY = 342; lyPack(items, [{ x0: 12, x1: 990, y0: 640, y1: 1192 }]);
