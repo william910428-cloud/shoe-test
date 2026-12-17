@@ -297,7 +297,7 @@
     <!-- 管理員後台 -->
     <div id="view-admin" class="card" style="display:none">
       <div class="no-print" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px">
-        <div><div class="quiz-title" style="gap:10px" id="adm-title">管理員後台 <span class="score-badge">登入後才看得到</span></div><div id="adm-who" style="font-size:14px;color:#334155;margin-top:4px"></div><div style="font-size:12px;color:#94a3b8;margin-top:2px">版本：2026-12-17a</div></div>
+        <div><div class="quiz-title" style="gap:10px" id="adm-title">管理員後台 <span class="score-badge">登入後才看得到</span></div><div id="adm-who" style="font-size:14px;color:#334155;margin-top:4px"></div><div style="font-size:12px;color:#94a3b8;margin-top:2px">版本：2026-12-17b</div></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn" onclick="adminTrial()">試做測驗</button><button class="btn btn-secondary" onclick="adminLogout()">登出</button></div>
       </div>
       <div class="adm-tabs no-print">
@@ -2743,7 +2743,7 @@
     function lyAltBlock(q, w) {   // 報告／預覽：另一種正確擺法的圖
       const st = lyAltSt(q); if (!st) return '';
       const img = lyImg(q, st, { cap: ' ', badge: it => it.key + '・' + it.layer + '層', crop: true }, 0.55);
-      return '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px"><div style="flex:1 1 45%"></div><div style="flex:1 1 45%"><div class="ly-cap" style="' + (w ? 'font-size:15px;' : '') + 'color:#166534">✅ 正確答案（' + lyAltNames(q) + '另一種擺法，也算對）</div><img class="rv-img" style="width:100%" src="' + img + '"></div></div>';
+      return '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px"><div style="flex:1 1 45%"></div><div style="flex:1 1 45%"><div class="ly-cap" style="' + (w ? 'font-size:15px;' : '') + 'color:#166534">✅ 正確答案（' + lyAltNames(q) + '另一種擺法）</div><img class="rv-img" style="width:100%" src="' + img + '"></div></div>';
     }
     function lyAnswerSt(q) { const st = lyState(q); q.items.forEach(it => { st.L[it.id] = it.layer; st.P[it.id] = { x: it.c[0], y: it.c[1], rot: it.trot || 0 }; }); return st; }
     function lyProdImg(q) { const cv = document.createElement('canvas'); cv.width = 620; cv.height = 300; lyDrawProduct(cv.getContext('2d'), q, 620, 300); return toJpg(cv, 0.8, 0.85); }
@@ -2801,7 +2801,7 @@
       // 版面（培訓學校 12/16 建議）：計分表 → 作答／正確答案圖並排 → 一張合併的各片表，判定用的資料放在同一畫面
       const alt = lyAltSt(q), altImg = alt ? lyImg(q, alt, { cap: ' ', badge: it => it.key + '・' + it.layer + '層', crop: true }, 0.55) : '';
       const col = (t, c, src) => '<div style="flex:1 1 30%;min-width:220px"><div class="ly-cap" style="font-size:15px;color:' + c + '">' + t + '</div><img class="rv-img" style="width:100%" src="' + src + '"></div>';
-      return tb + '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px">' + col('📝 應徵者作答', '#1d4ed8', mine) + col('✅ 正確答案', '#166534', ans) + (alt ? col('✅ 正確答案（' + lyAltNames(q) + '另一種擺法，也算對）', '#166534', altImg) : '') + '</div>' +
+      return tb + '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px">' + col('📝 應徵者作答', '#1d4ed8', mine) + col('✅ 正確答案', '#166534', ans) + (alt ? col('✅ 正確答案（' + lyAltNames(q) + '另一種擺法）', '#166534', altImg) : '') + '</div>' +
         '<div style="margin-top:10px"><div class="ly-cap">各片位置準確度</div><div style="overflow-x:auto">' + lyTableAll(q, E) + '</div></div>';
     }
 
